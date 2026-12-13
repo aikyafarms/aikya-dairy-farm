@@ -1,0 +1,54 @@
+.backup-container {
+    padding: 24px;
+}
+
+.backup-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 20px;
+}
+
+.backup-modules {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit, minmax(180px, 1fr)
+    );
+    gap: 12px;
+    margin: 24px 0;
+}
+
+.backup-modules div {
+    padding: 14px;
+    background: #f0fdf4;
+    color: #166534;
+    border-radius: 8px;
+}
+
+.backup-button {
+    background: #166534;
+    color: white;
+    padding: 14px 24px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.backup-button:hover {
+    background: #14532d;
+}
+
+.backup-message {
+    margin-top: 15px;
+    font-weight: 500;
+}
+
+.backup-warning {
+    background: #fffbeb;
+    color: #92400e;
+    padding: 16px;
+    margin-top: 20px;
+    border-radius: 8px;
+}

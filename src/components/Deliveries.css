@@ -1,0 +1,191 @@
+
+.delivery-page {
+    width: 100%;
+    min-width: 0;
+  }
+  
+  .delivery-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 25px;
+  }
+  
+  .delivery-header h2 {
+    margin: 0 0 8px;
+    color: #214b31;
+    font-size: 24px;
+  }
+  
+  .delivery-header p {
+    margin: 0;
+    color: #718076;
+    font-size: 14px;
+  }
+  
+  .delivery-header input {
+    padding: 12px;
+    border: 1px solid #dce5dd;
+    border-radius: 8px;
+    background: white;
+    color: #26392c;
+  }
+  
+  .delivery-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 25px;
+  }
+  
+  .delivery-card {
+    background: white;
+    padding: 22px;
+    border-radius: 12px;
+    border: 1px solid #e2eae3;
+    box-shadow: 0 2px 8px #00000005;
+  }
+  
+  .delivery-card span {
+    color: #718076;
+    font-size: 14px;
+  }
+  
+  .delivery-card h2 {
+    color: #245b38;
+    font-size: 28px;
+    margin: 15px 0 0;
+  }
+  
+  .delivery-table-panel {
+    background: white;
+    border-radius: 12px;
+    padding: 22px;
+    border: 1px solid #e2eae3;
+  }
+  
+  .delivery-table-panel h3 {
+    margin-top: 0;
+    color: #214b31;
+  }
+  
+  .delivery-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  
+  .delivery-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  
+  .delivery-table th,
+  .delivery-table td {
+    padding: 15px 12px;
+    border-bottom: 1px solid #edf0ed;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  
+  .delivery-table th {
+    background: #f4f8f4;
+    color: #536b59;
+  }
+  
+  .quantity-input {
+    width: 80px;
+    padding: 8px;
+    border: 1px solid #dce5dd;
+    border-radius: 6px;
+    background: white;
+    color: #26392c;
+  }
+  
+  .delivery-status {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  
+  .delivery-status.pending {
+    background: #fff4d6;
+    color: #946200;
+  }
+  
+  .delivery-status.delivered {
+    background: #dcfce7;
+    color: #166534;
+  }
+  
+  .delivery-status.skipped {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+  
+  .delivery-actions {
+    display: flex;
+    gap: 6px;
+  }
+  
+  .delivery-actions button {
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  
+  .deliver-btn {
+    background: #287746;
+    color: white;
+  }
+  
+  .skip-btn {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+  
+  .reset-btn {
+    background: #edf1ed;
+    color: #405247;
+  }
+  
+  .delivery-actions button:hover {
+    opacity: 0.8;
+  }
+  
+  @media (max-width: 1000px) {
+    .delivery-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  
+  @media (max-width: 600px) {
+    .delivery-header {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  
+    .delivery-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+  
+    .delivery-card {
+      padding: 15px;
+    }
+  
+    .delivery-card h2 {
+      font-size: 22px;
+    }
+  
+    .delivery-table-panel {
+      padding: 12px;
+    }
+  }
+  

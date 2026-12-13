@@ -1,0 +1,54 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.env.local
+node_modules/
+dist/
+
+# Private database migration files
+scripts/migration/*.sql
+scripts/migration/*.json
+scripts/migration/*.log
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+
+# Local backup files
+*.bak
+*.tar.gz
+
+# Migration data
+scripts/migration/
+
+# Sensitive configuration
+.env
+.env.*
+!.env.example
+
+# Backup and migration files
+*.bak
+*.tar.gz
+scripts/migration/

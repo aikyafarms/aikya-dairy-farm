@@ -1,0 +1,13 @@
+.payments-page {display:grid;gap:20px;min-width:0;color:#26392c}
+.payment-heading {display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.payment-heading h2 {margin:0 0 8px;color:#214b31}
+.payment-heading p {margin:0;color:#718076}
+.payment-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.payment-stats h2 {color:#245b38;margin:12px 0 0;overflow-wrap:anywhere}
+.payment-stats span {color:#718076;font-size:14px}
+.payments-page input,.payments-page select {padding:10px;border:1px solid #dce5dd;border-radius:7px;background:white;color:#26392c;font:inherit}
+.payment-form {display:grid;gap:12px;margin-top:20px;max-width:420px}
+.payment-form label,.payment-heading label {display:grid;gap:6px}
+.payment-form h3 {margin:0}
+@media(max-width:700px){.payment-stats{grid-template-columns:1fr}}
+@media print {body * {visibility:hidden} .payment-invoice,.payment-invoice * {visibility:visible} .payment-invoice {position:absolute;left:0;top:0;width:100%;border:0} .payment-invoice button,.payment-form,.payment-form * {display:none!important}}
