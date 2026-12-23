@@ -1,3 +1,4 @@
+import SupabasePreview from './components/SupabasePreview';
 import Backup from './components/Backup';
 import AuthGuard from './components/AuthGuard';
 import Reports from './components/Reports'
@@ -48,6 +49,7 @@ function App({ session, logout }) {
     'WhatsApp',
     'Reports',
     'Backup & Restore',
+    'Supabase Preview',
   ]
 
   function addCustomer(e) {
@@ -111,7 +113,7 @@ function App({ session, logout }) {
                 setShowForm(false)
               }}
             >
-              {['▦', '👥', '🥛', '📅', '💳', '🚚', '🧀', '🗓', '💬', '📊'][index]}
+              {['▦', '👥', '🥛', '📅', '💳', '🚚', '🧀', '🗓', '💬', '📊', '💾', '🗄️'][index]}
               {' '}{item}
             </button>
           ))}
@@ -374,8 +376,9 @@ function App({ session, logout }) {
         {page === 'WhatsApp' && <WhatsApp customers={customers} />}
         {page === 'Reports' && <Reports customers={customers} />}
         {page === 'Backup & Restore' && <Backup />}
+        {page === 'Supabase Preview' && <SupabasePreview />}
 
-        {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore'].includes(page) && (
+        {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore', 'Supabase Preview'].includes(page) && (
           <section className="panel coming-soon">
             <span>🚧</span>
             <h2>{page}</h2>
