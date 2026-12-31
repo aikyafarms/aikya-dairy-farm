@@ -1,0 +1,10 @@
+.customer-portal{max-width:960px;margin:auto;padding:24px;color:#183b2b;font-family:system-ui,sans-serif;background:#faf9f3;min-height:100vh;box-sizing:border-box}
+.customer-portal header{display:flex;justify-content:space-between;align-items:center;padding:16px 0;gap:12px}
+.customer-hero{background:#174a35;color:#fff;padding:40px 24px;border-radius:20px}
+.customer-hero h1{font-size:clamp(2rem,6vw,3.5rem);margin:12px 0}
+.customer-products{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+.customer-products article{background:white;border:1px solid #d9e3da;padding:20px;border-radius:16px}
+.customer-quantity{display:flex;align-items:center;gap:16px}
+.customer-portal button{background:#174a35;color:white;border:0;border-radius:8px;padding:12px 18px;font:inherit;cursor:pointer}
+.customer-portal button:disabled{opacity:.5;cursor:not-allowed}
+.customer-portal button:focus-visible{outline:3px solid #b68b35;outline-offset:3px}
