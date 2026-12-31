@@ -109,3 +109,44 @@ export async function getRecordCount(table) {
 
     return count ?? 0;
 }
+
+// Create a new database record
+export async function createRecord(table, payload) {
+    validateTable(table);
+    await verifyAdministrator();
+
+    const { data, error } = await supabase
+        .from(table)
+        .insert(payload)
+        .select()
+        .single();
+
+    if (error) {
+        throw new Error(`${table}: ${error.message}`);
+    }
+
+    return data;
+}
+
+// Update an existing database record
+export async function updateRecord(table, id, payload) {
+    validateTable(table);
+    await verifyAdministrator();
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new Error('Invalid record ID');
+    }
+
+    const { data, error } = await supabase
+        .from(table)
+        .update(payload)
+        .eq('id', id)
+        .select()
+        .single();
+
+    if (error) {
+        throw new Error(`${table}: ${error.message}`);
+    }
+
+    return data;
+}
