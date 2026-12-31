@@ -133,7 +133,8 @@ export async function updateRecord(table, id, payload) {
     validateTable(table);
     await verifyAdministrator();
 
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    const uuid = typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    if (table === 'customers' ? (!Number.isSafeInteger(id) || id <= 0) : (!uuid && (!Number.isSafeInteger(id) || id <= 0))) {
         throw new Error('Invalid record ID');
     }
 

@@ -1,0 +1,50 @@
+// Run only against a disposable Vite instance with tests/mock-supabase.js
+// substituted for src/lib/supabase.js. This test never contacts a real database.
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+try{
+ const page=await browser.newPage();
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(process.env.UI_TEST_URL||'http://localhost:5188');
+ await page.getByText('Supabase data loaded').waitFor();
+ await page.getByRole('button',{name:'Customers',exact:false}).first().click();
+ await page.getByRole('button',{name:'Add Customer'}).click();
+ await page.getByPlaceholder('Enter customer name').fill('New Demo');
+ await page.getByPlaceholder('10-digit mobile number').fill('9111111111');
+ await page.getByPlaceholder('Enter complete delivery address').fill('Example address');
+ await page.getByRole('button',{name:'Save Customer'}).click();
+ await page.getByText('New Demo',{exact:true}).waitFor();
+ let row=page.getByRole('row').filter({hasText:'New Demo'});
+ await row.getByRole('button',{name:'Edit'}).click();
+ await page.getByPlaceholder('Enter customer name').fill('Renamed Demo');
+ await page.getByRole('button',{name:'Save Customer'}).click();
+ await page.getByText('Renamed Demo',{exact:true}).waitFor();
+ row=page.getByRole('row').filter({hasText:'Renamed Demo'});
+ await row.getByRole('button',{name:'Manage plan'}).click();
+ await page.getByText('Manage subscription — Renamed Demo').waitFor();
+ await page.getByLabel('Price per litre').fill('90');
+ await page.getByRole('button',{name:'Save subscription'}).click();
+ await page.getByText('Manage subscription — Renamed Demo').waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Deliveries',exact:false}).first().click();
+ row=page.getByRole('row').filter({hasText:'Renamed Demo'});
+ await row.getByRole('spinbutton').fill('0.5');
+ await row.getByRole('button',{name:'Deliver',exact:true}).click();
+ await row.getByText('Delivered',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Payments',exact:false}).first().click();
+ row=page.getByRole('row').filter({hasText:'Renamed Demo'});
+ assert.match(await row.innerText(),/₹45\.00/);
+ await row.getByRole('button',{name:'View bill'}).click();
+ await page.getByLabel('Amount (₹)').fill('20');
+ await page.getByRole('button',{name:'Save payment'}).click();
+ await page.getByRole('button',{name:'Save payment'}).waitFor({state:'hidden'});
+ row=page.getByRole('row').filter({hasText:'Renamed Demo'}).filter({has:page.getByRole('button',{name:'View bill'})});
+ assert.match(await row.innerText(),/₹25\.00/);
+ await page.getByRole('button',{name:'Refresh cloud data'}).click();
+ await page.getByText('Supabase data loaded').waitFor();
+ assert.match(await row.innerText(),/₹25\.00/);
+ assert.deepEqual(errors,[]);
+ console.log('UI smoke passed: customer create/edit, subscription update, delivered quantity, bill ₹45 and partial payment ₹20 (balance ₹25).');
+}finally{await browser.close()}

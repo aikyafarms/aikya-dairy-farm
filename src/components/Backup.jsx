@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './Backup.css';
 
-export default function Backup() {
+export default function Backup({cloudData=null,cloudReady=false}) {
     const [message, setMessage] = useState('');
 
     function downloadBackup() {
@@ -16,14 +16,15 @@ export default function Backup() {
                 }
             }
 
-            if (Object.keys(data).length === 0) {
+            if (Object.keys(data).length === 0 && !cloudReady) {
                 setMessage('No business data found.');
                 return;
             }
 
             const backup = {
                 application: 'Aikya Dairy Farm',
-                version: 1,
+                version: 2,
+                cloudData: cloudReady ? cloudData : null,
                 exportedAt: new Date().toISOString(),
                 data
             };
@@ -79,8 +80,7 @@ export default function Backup() {
                 <h3>Download Business Data</h3>
 
                 <p>
-                    Export existing local business records
-                    into a JSON backup file.
+                    Export cloud customer, subscription, delivery and payment records alongside untouched legacy browser data. Other modules still use browser storage.
                 </p>
 
                 <div className="backup-modules">
@@ -95,7 +95,7 @@ export default function Backup() {
                     className="backup-button"
                     onClick={downloadBackup}
                 >
-                    Download Full Backup
+                    Download Available Data Backup
                 </button>
 
                 {message && (

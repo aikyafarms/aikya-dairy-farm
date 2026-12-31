@@ -1,14 +1,15 @@
 import {useState} from 'react';
 import {localDay,planFor} from './Subscriptions';
 import './WhatsApp.css';
+import {deliveryPaise} from '../domain/business';
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const money=n=>`₹${Number(n).toFixed(2)}`;
 const types=['Welcome','Product menu','Order confirmation','Monthly bill','Payment reminder','Subscription reminder','Delivery notification','Farm activity','Custom message'];
-export default function WhatsApp({customers=[]}){
+export default function WhatsApp({customers=[],deliveries:cloudDeliveries=[],payments:cloudPayments=[]}){
  const [id,setId]=useState('');const [type,setType]=useState('Welcome');const [month,setMonth]=useState(localDay().slice(0,7));const [date,setDate]=useState(localDay);const [orderId,setOrderId]=useState('');const [taskId,setTaskId]=useState('');const [draft,setDraft]=useState(null);const [notice,setNotice]=useState('');const [consent,setConsent]=useState(false);
  const c=customers.find(x=>String(x.id)===id);const phone=String(c?.phone||'').replace(/\D/g,'');const number=/^[6-9]\d{9}$/.test(phone)?'91'+phone:/^91[6-9]\d{9}$/.test(phone)?phone:'';
  const orders=read('aikya-orders',[]).filter(o=>String(o.customerId)===id&&o.status!=='Cancelled');const order=orders.find(o=>o.id===orderId);const tasks=read('aikya-calendar',[]).filter(t=>!t.done);const task=tasks.find(t=>t.id===taskId);
- const records=Object.values(read('aikya-deliveries',{})).filter(r=>String(r.customerId)===id&&r.status==='Delivered');const rows=records.filter(r=>r.date?.startsWith(month+'-'));const billed=rows.reduce((s,r)=>s+Math.round(Number(r.quantity)*Number(r.rate)*100),0);const paid=read('aikya-payments',[]).filter(p=>String(p.customerId)===id&&p.month===month).reduce((s,p)=>s+Number(p.amount),0);const balance=billed-paid;const plan=c?planFor(c,date):null;const delivery=records.find(r=>r.date===date);
+ const records=cloudDeliveries.filter(r=>String(r.customerId)===id&&r.status==='Delivered');const rows=records.filter(r=>r.date?.startsWith(month+'-'));const billed=rows.reduce((s,r)=>s+deliveryPaise(r),0);const paid=cloudPayments.filter(p=>String(p.customerId)===id&&p.month===month).reduce((s,p)=>s+Number(p.amount),0);const balance=billed-paid;const plan=c?planFor(c,date):null;const delivery=records.find(r=>r.date===date);
  const products=read('aikya-products',[]).filter(p=>p.enabled&&Number(p.price)>0&&Number(p.stock)>0);
  let body='';let warning='';
  switch(type){
@@ -17,7 +18,7 @@ export default function WhatsApp({customers=[]}){
  case 'Order confirmation':if(!order)warning='Select a non-cancelled order.';else body=`Order details (${order.status})\nDelivery date: ${order.date}\n${order.items.map(i=>`${i.name} ${i.pack} × ${i.quantity}`).join('\n')}\nTotal: ${money(order.total)}\nPaid: ${money(order.paid)}\nBalance: ${money(order.total-order.paid)}`;break;
  case 'Monthly bill':case 'Payment reminder':body=`Milk bill for ${month}\nMilk delivered: ${rows.reduce((s,r)=>s+Number(r.quantity),0).toFixed(2)} L\nTotal bill: ${money(billed/100)}\nPaid: ${money(paid/100)}\n${balance<0?'Credit: '+money(-balance/100):'Outstanding: '+money(balance/100)}`;if(type==='Payment reminder'){if(balance<=0)warning='No outstanding subscription bill for this month.';else body+='\nPlease arrange payment at your convenience.'}break;
  case 'Subscription reminder':if(plan)body=`Subscription details as of ${date}\nStatus: ${plan.status}\nQuantity: ${plan.quantity} L\nFrequency: ${plan.frequency}\nSlot: ${plan.slot}\nRate: ${money(plan.rate)}/L\nEnd date: ${plan.endDate||'Not set'}\nPlease contact us for any changes or renewal.`;break;
- case 'Delivery notification':if(!delivery)warning='No completed delivery for this customer on the selected date.';else body=`Your milk delivery on ${date} is recorded as delivered.\nQuantity: ${delivery.quantity} L\nAmount: ${money(delivery.quantity*delivery.rate)}`;break;
+ case 'Delivery notification':if(!delivery)warning='No completed delivery for this customer on the selected date.';else body=`Your milk delivery on ${date} is recorded as delivered.\nQuantity: ${delivery.quantity} L\nAmount: ${money(deliveryPaise(delivery)/100)}`;break;
  case 'Farm activity':if(!task)warning='Select an incomplete calendar activity.';else body=`Activity reminder: ${task.title}\nDate: ${task.date}\nCategory: ${task.category}`;break;
  default:body='';
  }

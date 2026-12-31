@@ -8,35 +8,53 @@ import Orders from './components/Orders';
 import Products from './components/Products'
 import Subscriptions from './components/Subscriptions'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
+import {createCustomer,updateCustomer} from './services/customerService'
+import {loadCoreData,saveSubscription,saveDelivery,recordPayment} from './services/coreService'
+import {localDay,planFor,scheduled,monthlyBills,money,auditLegacy} from './domain/business'
 import './App.css'
 import Payments from "./components/Payments";
 import Deliveries from "./components/Deliveries";
 
 function App({ session, logout }) {
   const [page, setPage] = useState('Dashboard')
-  const [customers, setCustomers] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('aikya-customers') || '[]')
-    } catch {
-      return []
-    }
-  })
-  const [showForm, setShowForm] = useState(false)
-  const [search, setSearch] = useState('')
-  const [form, setForm] = useState({
-    name: '',
-    phone: '',
-    address: '',
-    quantity: '1',
-    rate: '120',
-    startDate: new Date().toISOString().slice(0, 10),
-  })
-
-  useEffect(() => {
-    localStorage.setItem('aikya-customers', JSON.stringify(customers))
-  }, [customers])
-
+  const [data,setData]=useState({customers:[],deliveries:[],payments:[]})
+  const {customers,deliveries,payments}=data
+  const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[issues,setIssues]=useState([])
+  const lock=useRef(false), mounted=useRef(true)
+  const [showForm,setShowForm]=useState(false),[editing,setEditing]=useState(null)
+  const [search,setSearch]=useState(''),[planCustomer,setPlanCustomer]=useState(null)
+  const emptyForm=()=>({name:'',phone:'',address:'',quantity:'1',rate:'120',startDate:localDay()})
+  const [form,setForm]=useState(emptyForm)
+  async function load(){
+    const next=await loadCoreData()
+    // Record that the exact legacy snapshot was reconciled; retain original data.
+    const keys=['aikya-customers','aikya-deliveries','aikya-payments']
+    const raw=JSON.stringify(keys.map(k=>localStorage.getItem(k)))
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),v=>v.toString(16).padStart(2,'0')).join('')
+    const key='aikya-core-reconciled:'+import.meta.env.VITE_SUPABASE_URL+':'+session.user.id
+    const remaining=localStorage.getItem(key)===digest?[]:auditLegacy(localStorage,next.customers,next.deliveries,next.payments)
+    if(!remaining.length)localStorage.setItem(key,digest)
+    if(mounted.current){setData(next);setIssues(remaining);setReady(true)}
+  }
+  async function reload(){
+    if(lock.current)return
+    lock.current=true;setBusy(true);setError('')
+    try{await load()}catch(e){if(mounted.current){setError(e.message);setReady(false)}}
+    finally{lock.current=false;if(mounted.current)setBusy(false)}
+  }
+  useEffect(()=>{mounted.current=true;reload();return()=>{mounted.current=false}},[])
+  async function mutate(action) {
+    if(lock.current||!ready||issues.length)return false
+    lock.current=true;setBusy(true);setError('')
+    try{
+      await action()
+      // On successful write but failed refresh, prevent further stale writes.
+      try{await load()}catch(e){setReady(false);setError('Saved, but refresh failed. Refresh cloud data before continuing: '+e.message)}
+      return true
+    }catch(e){setError(e.message);return false}
+    finally{lock.current=false;if(mounted.current)setBusy(false)}
+  }
   const menu = [
     'Dashboard',
     'Customers',
@@ -52,43 +70,20 @@ function App({ session, logout }) {
     'Supabase Preview',
   ]
 
-  function addCustomer(e) {
+  async function addCustomer(e) {
     e.preventDefault()
-
-    const newCustomer = {
-      id: Date.now(),
-      ...form,
-      quantity: Number(form.quantity),
-      rate: Number(form.rate),
-      status: 'Active',
-    }
-
-    setCustomers(previous => [...previous, newCustomer])
-    setForm({
-      name: '',
-      phone: '',
-      address: '',
-      quantity: '1',
-      rate: '120',
-      startDate: new Date().toISOString().slice(0, 10),
-    })
-    setShowForm(false)
-  }
-
-  function deleteCustomer(id) {
-    if (window.confirm('Are you sure you want to delete this customer?')) {
-      setCustomers(previous => previous.filter(c => c.id !== id))
+    if(await mutate(()=>editing===null?createCustomer(form):updateCustomer(editing,form))){
+      setForm(emptyForm());setEditing(null);setShowForm(false)
     }
   }
-
-  const filteredCustomers = customers.filter(customer =>
-    customer.name.toLowerCase().includes(search.toLowerCase()) ||
-    customer.phone.includes(search)
-  )
-
-  const todayQuantity = customers.reduce(
-    (total, customer) => total + customer.quantity, 0
-  )
+  function editCustomer(c){setForm({...c});setEditing(c.id);setShowForm(true)}
+  const today=localDay()
+  const filteredCustomers=customers.filter(c=>c.name.toLowerCase().includes(search.toLowerCase())||c.phone.includes(search))
+  const todayQuantity=customers.filter(c=>scheduled(c,today)).reduce((s,c)=>s+planFor(c,today).quantity,0)
+  const bills=monthlyBills(customers,deliveries,payments,today.slice(0,7))
+  const coreBlocked=!ready||issues.length>0
+  const safePages=['Backup & Restore','Supabase Preview']
+  const showPage=!coreBlocked||safePages.includes(page)
 
   return (
     <div className="app">
@@ -110,7 +105,9 @@ function App({ session, logout }) {
               className={page === item ? 'active' : ''}
               onClick={() => {
                 setPage(item)
+                setPlanCustomer(null)
                 setShowForm(false)
+                setEditing(null)
               }}
             >
               {['▦', '👥', '🥛', '📅', '💳', '🚚', '🧀', '🗓', '💬', '📊', '💾', '🗄️'][index]}
@@ -147,6 +144,14 @@ function App({ session, logout }) {
           </div>
         </header>
 
+        <section className="panel" style={{marginBottom:16}}>
+          <div className="customer-toolbar"><strong>{busy?'Synchronizing…':ready?'Supabase data loaded':'Cloud data not available'}</strong><button className="cancel-btn" disabled={busy} onClick={reload}>Refresh cloud data</button></div>
+          {error&&<p role="alert">{error}</p>}
+          {issues.length>0&&<div role="alert"><strong>Legacy data needs reconciliation before billing or editing.</strong><ul>{issues.map(i=><li key={i}>{i}</li>)}</ul><p>Browser records are intact. Export a backup and reconcile them with Supabase before proceeding.</p><button className="primary-btn" onClick={()=>setPage('Backup & Restore')}>Export backup</button></div>}
+          {ready&&deliveries.some(r=>r.slot==null)&&<p>Some older deliveries have no recorded cloud slot. Their saved quantity, rate and status are used for billing; no slot is inferred. Legacy browser records are retained.</p>}
+          {!ready&&!busy&&<p>Apply the verified core database migration and refresh. No browser data has been overwritten.</p>}
+        </section>
+        {showPage&&<>
         {page === 'Dashboard' && (
           <>
             <section className="welcome">
@@ -160,9 +165,9 @@ function App({ session, logout }) {
             <section className="stats-grid">
               {[
                 ['Total Customers', customers.length, '👥'],
-                ["Today's Orders", '0', '🥛'],
-                ['Monthly Revenue', '₹0', '💰'],
-                ['Pending Payments', '₹0', '⏳'],
+                ["Today's Delivered Customers", deliveries.filter(r=>r.date===today&&r.status==='Delivered').length, '🥛'],
+                ['Monthly Milk Billed', money(bills.reduce((s,b)=>s+b.billed,0)), '💰'],
+                ['Monthly Outstanding', money(bills.reduce((s,b)=>s+Math.max(0,b.balance),0)), '⏳'],
               ].map(([title, value, icon]) => (
                 <article className="stat-card" key={title}>
                   <div className="stat-top">
@@ -216,14 +221,14 @@ function App({ session, logout }) {
                 <h2>Customer Management</h2>
                 <p>Register and manage your dairy customers.</p>
               </div>
-              <button className="primary-btn" onClick={() => setShowForm(!showForm)}>
+              <button className="primary-btn" disabled={busy} onClick={() => {setForm(emptyForm());setEditing(null);setShowForm(true)}}>
                 + Add Customer
               </button>
             </section>
 
             {showForm && (
               <form className="panel customer-form" onSubmit={addCustomer}>
-                <h3>Register New Customer</h3>
+                <h3>{editing===null?'Register New Customer':'Edit Customer Details'}</h3>{editing!==null&&<p>Change quantity, rate, status or schedule in Subscriptions to preserve history.</p>}
 
                 <div className="form-grid">
                   <label>
@@ -254,6 +259,7 @@ function App({ session, logout }) {
                     <input
                       required
                       type="number"
+                      disabled={editing!==null}
                       min="0.25"
                       step="0.25"
                       value={form.quantity}
@@ -266,6 +272,8 @@ function App({ session, logout }) {
                     <input
                       required
                       type="number"
+                      disabled={editing!==null}
+                      step="0.01"
                       min="1"
                       value={form.rate}
                       onChange={e => setForm({...form, rate: e.target.value})}
@@ -277,6 +285,7 @@ function App({ session, logout }) {
                     <input
                       required
                       type="date"
+                      disabled={editing!==null}
                       value={form.startDate}
                       onChange={e => setForm({...form, startDate: e.target.value})}
                     />
@@ -298,7 +307,7 @@ function App({ session, logout }) {
                     onClick={() => setShowForm(false)}>
                     Cancel
                   </button>
-                  <button type="submit" className="primary-btn">
+                  <button type="submit" disabled={busy} className="primary-btn">
                     Save Customer
                   </button>
                 </div>
@@ -332,6 +341,7 @@ function App({ session, logout }) {
                         <th>Quantity</th>
                         <th>Daily Amount</th>
                         <th>Start Date</th>
+                        <th>Status</th>
                         <th>Action</th>
                       </tr>
                     </thead>
@@ -340,16 +350,18 @@ function App({ session, logout }) {
                         <tr key={customer.id}>
                           <td>{customer.name}</td>
                           <td>{customer.phone}</td>
-                          <td>{customer.quantity} L</td>
-                          <td>₹{customer.quantity * customer.rate}</td>
+                          <td>{planFor(customer,today).quantity} L</td>
+                          <td>{money(Math.round(planFor(customer,today).quantity*planFor(customer,today).rate*100))}</td>
                           <td>{customer.startDate}</td>
+                          <td>{customer.startDate>today?'Not started':planFor(customer,today).status}</td>
                           <td>
                             <button
-                              className="delete-btn"
-                              onClick={() => deleteCustomer(customer.id)}
+                              className="cancel-btn" disabled={busy}
+                              onClick={() => editCustomer(customer)}
                             >
-                              Delete
+                              Edit
                             </button>
+                            <button className="cancel-btn" disabled={busy} onClick={()=>{setPlanCustomer(customer.id);setPage('Subscriptions')}}>Manage plan</button>
                           </td>
                         </tr>
                       ))}
@@ -362,20 +374,20 @@ function App({ session, logout }) {
         )}
 
         {page === 'Deliveries' && (
-          <Deliveries customers={customers} />
+          <Deliveries customers={customers} deliveries={deliveries} busy={busy} onSave={(...args)=>mutate(()=>saveDelivery(...args))}/>
         )}
 
-        {page === 'Payments' && <Payments customers={customers} />}
+        {page === 'Payments' && <Payments customers={customers} deliveries={deliveries} payments={payments} busy={busy} onSave={(...args)=>mutate(()=>recordPayment(...args))}/>}
 
-        {page === 'Subscriptions' && <Subscriptions customers={customers} setCustomers={setCustomers} />}
+        {page === 'Subscriptions' && <Subscriptions customers={customers} initialCustomerId={planCustomer} busy={busy} onSave={(...args)=>mutate(()=>saveSubscription(...args))}/>}
 
         {page === 'Products' && <Products />}
         {page === 'Milk Orders' && <Orders customers={customers} />}
-        {page === 'Calendar' && <Calendar customers={customers} />}
+        {page === 'Calendar' && <Calendar customers={customers} deliveries={deliveries} payments={payments} />}
 
-        {page === 'WhatsApp' && <WhatsApp customers={customers} />}
-        {page === 'Reports' && <Reports customers={customers} />}
-        {page === 'Backup & Restore' && <Backup />}
+        {page === 'WhatsApp' && <WhatsApp customers={customers} deliveries={deliveries} payments={payments} />}
+        {page === 'Reports' && <Reports customers={customers} deliveries={deliveries} payments={payments} />}
+        {page === 'Backup & Restore' && <Backup cloudData={data} cloudReady={ready}/>}
         {page === 'Supabase Preview' && <SupabasePreview />}
 
         {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore', 'Supabase Preview'].includes(page) && (
@@ -386,6 +398,7 @@ function App({ session, logout }) {
           </section>
         )}
 
+        </>}
         <footer>© 2026 Aikya Dairy Farm. All rights reserved.</footer>
       </main>
     </div>
@@ -396,7 +409,7 @@ export default function ProtectedApp() {
   return (
     <AuthGuard>
       {({ session, logout }) => (
-        <App session={session} logout={logout} />
+        <App key={session.user.id} session={session} logout={logout} />
       )}
     </AuthGuard>
   );

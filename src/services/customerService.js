@@ -5,6 +5,7 @@ import {
     createRecord,
     updateRecord
 } from './database';
+import {validDate} from '../domain/business';
 
 // Convert database fields into frontend-compatible fields
 function mapCustomer(row) {
@@ -91,7 +92,7 @@ function mapCustomerPayload(customer) {
         throw new Error('Invalid milk rate');
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(customer.startDate ?? '')) {
+    if (!validDate(customer.startDate)) {
         throw new Error('Valid subscription start date is required');
     }
 
@@ -119,7 +120,8 @@ export async function createCustomer(customer) {
 
 // Update customer details
 export async function updateCustomer(id, customer) {
-    const payload = mapCustomerPayload(customer);
+    const {name, phone, address} = mapCustomerPayload(customer);
+    const payload = {name, phone, address};
 
     const record = await updateRecord('customers', id, payload);
 

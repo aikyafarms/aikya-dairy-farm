@@ -1,13 +1,14 @@
 import {useState} from 'react';
 import {localDay,planFor} from './Subscriptions';
 import './Reports.css';
+import {deliveryPaise} from '../domain/business';
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
 const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n/100);
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const cents=n=>Math.round(Number(n)*100);
 const categories=['Feed','Labour','Transport','Veterinary','Maintenance','Other'];
 function Table({headers,rows}){return <div className="table-wrap"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table>{!rows.length&&<p>No records for this selection.</p>}</div>}
-export default function Reports({customers=[]}){
+export default function Reports({customers=[],deliveries:cloudDeliveries=[],payments:cloudPayments=[]}){
  const [month,setMonth]=useState(localDay().slice(0,7));
  const [period,setPeriod]=useState('Month');const [date,setDate]=useState(localDay);
  const [expenses,setExpenses]=useState(()=>read('aikya-expenses',[]));
@@ -15,14 +16,14 @@ export default function Reports({customers=[]}){
  const start=new Date(date+'T00:00:00');start.setDate(start.getDate()-start.getDay());const end=new Date(start);end.setDate(end.getDate()+6);
  const fmt=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  const within=d=>typeof d==='string'&&(period==='Month'?d.startsWith(month+'-'):period==='Day'?d===date:d>=fmt(start)&&d<=fmt(end));
- const deliveries=Object.values(read('aikya-deliveries',{})).filter(r=>r.status==='Delivered'&&within(r.date));
- const monthly=Object.values(read('aikya-deliveries',{})).filter(r=>r.status==='Delivered'&&r.date?.startsWith(month+'-'));
- const payments=read('aikya-payments',[]);const mp=payments.filter(p=>p.month===month);
+ const deliveries=cloudDeliveries.filter(r=>r.status==='Delivered'&&within(r.date));
+ const monthly=cloudDeliveries.filter(r=>r.status==='Delivered'&&r.date?.startsWith(month+'-'));
+ const payments=cloudPayments;const mp=payments.filter(p=>p.month===month);
  const orders=read('aikya-orders',[]).filter(o=>within(o.date));const completed=orders.filter(o=>o.status==='Delivered');
  const products=read('aikya-products',[]);const costs=expenses.filter(e=>within(e.date));
  const people=new Map(customers.map(c=>[String(c.id),c.name]));[...monthly,...mp].forEach(r=>{if(!people.has(String(r.customerId)))people.set(String(r.customerId),r.customerName)});
- const bills=Array.from(people,([id,name])=>{const rows=monthly.filter(r=>String(r.customerId)===id);const billed=sum(rows,r=>cents(r.quantity*r.rate));const paid=sum(mp.filter(p=>String(p.customerId)===id),p=>Number(p.amount));return {name,litres:sum(rows,r=>Number(r.quantity)),billed,paid,balance:billed-paid}});
- const milkSales=sum(deliveries,r=>cents(r.quantity*r.rate)),orderSales=sum(completed,o=>cents(o.total)),expenseTotal=sum(costs,e=>e.amount),outstanding=sum(bills,b=>Math.max(0,b.balance));
+ const bills=Array.from(people,([id,name])=>{const rows=monthly.filter(r=>String(r.customerId)===id);const billed=sum(rows,deliveryPaise);const paid=sum(mp.filter(p=>String(p.customerId)===id),p=>Number(p.amount));return {name,litres:sum(rows,r=>Number(r.quantity)),billed,paid,balance:billed-paid}});
+ const milkSales=sum(deliveries,deliveryPaise),orderSales=sum(completed,o=>cents(o.total)),expenseTotal=sum(costs,e=>e.amount),outstanding=sum(bills,b=>Math.max(0,b.balance));
  const stats=[['Registered customers',customers.length],['Milk delivered',sum(deliveries,r=>Number(r.quantity)).toFixed(2)+' L'],['Milk sales',money(milkSales)],['Delivered order sales',money(orderSales)],['Recorded expenses',money(expenseTotal)],['Sales less recorded expenses',money(milkSales+orderSales-expenseTotal)],['Subscription payments received in period',money(sum(payments.filter(p=>within(p.date)),p=>Number(p.amount)))],['Monthly subscription outstanding',money(outstanding)],['Current stock retail value',money(sum(products,p=>cents(Number(p.price)*Number(p.stock))))]];
  function save(next){try{localStorage.setItem('aikya-expenses',JSON.stringify(next));setExpenses(next);setNotice('Expenses saved.');return true}catch{setNotice('Unable to save expenses.');return false}}
  function add(e){e.preventDefault();const amount=cents(form.amount);if(!Number.isFinite(amount)||amount<=0)return;if(save([...expenses,{...form,amount,id:crypto.randomUUID()}]))setForm({...form,description:'',amount:''})}
