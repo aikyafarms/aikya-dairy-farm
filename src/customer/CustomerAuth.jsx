@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { customerSupabase as supabase } from './customerSupabase';
 import { authErrorFeedback, customerAuthRedirect, confirmationLinkError } from './authFeedback';
 
-export default function CustomerAuth({ session }) {
+export default function CustomerAuth({ session, recovery }) {
   const [mode,setMode] = useState('login');
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
@@ -45,6 +45,32 @@ export default function CustomerAuth({ session }) {
       setFeedback({...authErrorFeedback(error),confirmationNeeded:true});
     } finally { lock.current = false; setBusy(false); }
   }
+  async function resetPassword() {
+    if(lock.current || !emailInput.current?.reportValidity()) return;
+    lock.current=true; setBusy(true); setFeedback(null);
+    try {
+      const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:customerAuthRedirect(window.location)});
+      if(error) throw error;
+      setFeedback({message:'If an account exists for this email, a password reset link has been requested. Check your inbox and Spam folder.',confirmationNeeded:false});
+    } catch(error) {
+      setFeedback(error?.status===429?authErrorFeedback(error):{message:'Unable to request a reset link. Please try again later.',confirmationNeeded:false});
+    } finally {lock.current=false;setBusy(false);}
+  }
+  async function updatePassword(e) {
+    e.preventDefault();
+    if(lock.current || !recovery || !session) return;
+    lock.current=true;setBusy(true);setFeedback(null);
+    try {
+      const {error}=await supabase.auth.updateUser({password});
+      if(error) throw error;
+      setPassword('');
+      const {error:signOutError}=await supabase.auth.signOut({scope:'local'});
+      if(signOutError) throw signOutError;
+      setMode('login');
+      setFeedback({message:'Password updated. Sign in with your new password.',confirmationNeeded:false});
+    } catch(error) {setFeedback(authErrorFeedback(error));}
+    finally {lock.current=false;setBusy(false);}
+  }
   async function logout() {
     setBusy(true);
     try { const {error} = await supabase.auth.signOut({scope:'local'}); if(error) throw error; setFeedback(null); }
@@ -55,6 +81,7 @@ export default function CustomerAuth({ session }) {
     setMode(mode==='register'?'login':'register');
     setFeedback(null);setPassword('');setShowPassword(false);
   }
+  if(session && recovery) return <section className="customer-card"><h2>Reset your password</h2><form onSubmit={updatePassword}><label>New password <input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>Update password</button></form><button disabled={busy} onClick={logout}>Cancel and sign out</button><p role="status">{feedback?.message}</p></section>;
   if(session) return <section className="customer-card"><p>Signed in as {session.user.email}</p><button disabled={busy} onClick={logout}>Sign out</button><p role="status">{feedback?.message}</p></section>;
   return <section className="customer-card"><h2>{mode==='register'?'Create customer account':'Customer sign in'}</h2>
     <form onSubmit={submit}>
@@ -65,6 +92,7 @@ export default function CustomerAuth({ session }) {
       <button type="submit" disabled={busy}>{busy?'Please wait…':mode==='register'?'Register':'Sign in'}</button>
     </form>
     <p role="status" aria-live="polite">{feedback?.message}</p>
+    {mode==='login'&&<button type="button" disabled={busy} onClick={resetPassword}>Forgot password?</button>}
     {(mode==='login'||feedback?.confirmationNeeded)&&<button type="button" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}
     <button type="button" disabled={busy} onClick={switchMode}>{mode==='register'?'Already registered? Sign in':'Create an account'}</button>
   </section>;
