@@ -5,6 +5,8 @@ import {createCustomer,updateCustomer} from './services/customerService'
 import {loadCoreData,saveSubscription,saveDelivery,recordPayment} from './services/coreService'
 import {localDay,planFor,scheduled,monthlyBills,money,auditLegacy} from './domain/business'
 import './App.css'
+import {auditOperations} from './domain/operationsAudit'
+import {loadOperations,saveProduct,createOrder,changeOrder,saveExpense,voidExpense,saveCalendar,changeCalendarStatus} from './services/operationsService'
 
 const SupabasePreview = lazy(()=>import('./components/SupabasePreview.jsx'))
 const Backup = lazy(()=>import('./components/Backup.jsx'))
@@ -22,6 +24,10 @@ function App({ session, logout }) {
   const [menuOpen,setMenuOpen]=useState(false)
   const [data,setData]=useState({customers:[],deliveries:[],payments:[]})
   const {customers,deliveries,payments}=data
+  const [operations,setOperations]=useState(null),[operationsError,setOperationsError]=useState(''),[operationsIssues,setOperationsIssues]=useState([])
+  const operationsPages=['Products','Milk Orders','Calendar','WhatsApp','Reports']
+  const {products=[],orders=[],expenses=[],tasks=[]}=operations??{}
+  const operationsReady=!!operations&&!operationsError&&!operationsIssues.length
   const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[issues,setIssues]=useState([])
   const lock=useRef(false), mounted=useRef(true)
   const [showForm,setShowForm]=useState(false),[editing,setEditing]=useState(null)
@@ -38,6 +44,16 @@ function App({ session, logout }) {
     const remaining=localStorage.getItem(key)===digest?[]:auditLegacy(localStorage,next.customers,next.deliveries,next.payments)
     if(!remaining.length)localStorage.setItem(key,digest)
     if(mounted.current){setData(next);setIssues(remaining);setReady(true)}
+    try{
+      const ops=await loadOperations()
+      const operationKeys=['aikya-products','aikya-orders','aikya-expenses','aikya-calendar']
+      const rawOperations=JSON.stringify(operationKeys.map(k=>localStorage.getItem(k)))
+      const opsDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(rawOperations))),v=>v.toString(16).padStart(2,'0')).join('')
+      const opsKey='aikya-operations-reconciled:'+import.meta.env.VITE_SUPABASE_URL+':'+session.user.id
+      const conflicts=localStorage.getItem(opsKey)===opsDigest?[]:auditOperations(localStorage,ops.raw).filter(r=>r.error||r.changed||r.localOnly).map(r=>r.label+': '+(r.error||r.changed+' different, '+r.localOnly+' browser-only records'))
+      if(!conflicts.length)localStorage.setItem(opsKey,opsDigest)
+      if(mounted.current){setOperations(ops);setOperationsIssues(conflicts);setOperationsError('')}
+    }catch(e){if(mounted.current){setOperations(null);setOperationsIssues([]);setOperationsError(e.message)}}
   }
   async function reload(){
     if(lock.current)return
@@ -85,7 +101,9 @@ function App({ session, logout }) {
   const bills=monthlyBills(customers,deliveries,payments,today.slice(0,7))
   const coreBlocked=!ready||issues.length>0
   const safePages=['Backup & Restore','Supabase Preview']
-  const showPage=!coreBlocked||safePages.includes(page)
+  const operationPage=operationsPages.includes(page)
+  const showPage=(!coreBlocked||safePages.includes(page))&&(!operationPage||operationsReady)
+  const mutateOperations=action=>operationsReady?mutate(action):Promise.resolve(false)
 
   return (
     <div className="app">
@@ -156,7 +174,7 @@ function App({ session, logout }) {
           {ready&&deliveries.some(r=>r.slot==null)&&<p>Some older deliveries have no recorded cloud slot. Their saved quantity, rate and status are used for billing; no slot is inferred. Legacy browser records are retained.</p>}
           {!ready&&!busy&&<p>Apply the verified core database migration and refresh. No browser data has been overwritten.</p>}
         </section>
-        {showPage&&['Products','Milk Orders','Calendar','WhatsApp','Reports'].includes(page)&&<aside className="local-module-notice">Products, one-off orders, farm expenses and manual calendar activities still use this device’s browser storage. Subscription and delivery billing uses Supabase. Do not manage the same inventory from multiple devices until these modules are migrated. <button className="cancel-btn" onClick={()=>setPage('Supabase Preview')}>Check migration readiness</button></aside>}
+        {operationPage&&!coreBlocked&&!operationsReady&&<section className="panel" role="alert"><h3>Operations cloud data not ready</h3><p>{busy?'Synchronizing…':operationsError||'Browser records require reconciliation before editing or reporting.'}</p>{operationsIssues.length>0&&<ul>{operationsIssues.map(i=><li key={i}>{i}</li>)}</ul>}<p>Existing browser records are retained. Export your backup and compare records before continuing.</p><button className="cancel-btn" onClick={()=>setPage('Supabase Preview')}>Compare records</button> <button className="cancel-btn" onClick={()=>setPage('Backup & Restore')}>Export backup</button></section>}
         {showPage&&<Suspense fallback={<section className="panel" role="status">Loading page…</section>}>
         {page === 'Dashboard' && (
           <>
@@ -213,7 +231,7 @@ function App({ session, logout }) {
                 </div>
                 <div className="overview-row">
                   <span>Products</span>
-                  <strong>Milk, Curd, Ghee</strong>
+                  <strong>{operationsReady?[...new Set(products.filter(p=>p.enabled).map(p=>p.name))].join(', ')||'None enabled':'Cloud catalogue unavailable'}</strong>
                 </div>
               </article>
             </section>
@@ -387,13 +405,13 @@ function App({ session, logout }) {
 
         {page === 'Subscriptions' && <Subscriptions customers={customers} initialCustomerId={planCustomer} busy={busy} onSave={(...args)=>mutate(()=>saveSubscription(...args))}/>}
 
-        {page === 'Products' && <Products />}
-        {page === 'Milk Orders' && <Orders customers={customers} />}
-        {page === 'Calendar' && <Calendar customers={customers} deliveries={deliveries} payments={payments} />}
+        {page === 'Products' && <Products products={products} busy={busy} onSave={(...args)=>mutateOperations(()=>saveProduct(...args))}/>}
+        {page === 'Milk Orders' && <Orders customers={customers} products={products} orders={orders} busy={busy} onCreate={(...args)=>mutateOperations(()=>createOrder(...args))} onChange={(...args)=>mutateOperations(()=>changeOrder(...args))}/>}
+        {page === 'Calendar' && <Calendar customers={customers} deliveries={deliveries} orders={orders} tasks={tasks} busy={busy} onSave={(...args)=>mutateOperations(()=>saveCalendar(...args))} onStatus={(...args)=>mutateOperations(()=>changeCalendarStatus(...args))}/>}
 
-        {page === 'WhatsApp' && <WhatsApp customers={customers} deliveries={deliveries} payments={payments} />}
-        {page === 'Reports' && <Reports customers={customers} deliveries={deliveries} payments={payments} />}
-        {page === 'Backup & Restore' && <Backup cloudData={data} cloudReady={ready}/>}
+        {page === 'WhatsApp' && <WhatsApp customers={customers} deliveries={deliveries} payments={payments} products={products} orders={orders} tasks={tasks}/>}
+        {page === 'Reports' && <Reports customers={customers} deliveries={deliveries} payments={payments} products={products} orders={orders} expenses={expenses} busy={busy} onExpense={(...args)=>mutateOperations(()=>saveExpense(...args))} onVoid={(...args)=>mutateOperations(()=>voidExpense(...args))}/>}
+        {page === 'Backup & Restore' && <Backup cloudData={{...data,operations:operations?.raw??null}} cloudReady={ready} operationsReady={!!operations}/>}
         {page === 'Supabase Preview' && <SupabasePreview />}
 
         {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore', 'Supabase Preview'].includes(page) && (

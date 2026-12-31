@@ -14,7 +14,7 @@ Use the existing private `.env.local` file with `VITE_SUPABASE_URL` and `VITE_SU
 
 ## Free hosting (Cloudflare Pages)
 
-After reviewing the feature branch and reconciling browser-only modules and any test data:
+After reviewing the feature branch, verifying cloud operations readiness and reconciling any test data:
 
 1. Sign in to a personal Cloudflare account, not an employer account.
 2. Create a Pages application connected only to this repository. Choose the reviewed branch for the pilot; main is not changed by this update.
@@ -23,7 +23,7 @@ After reviewing the feature branch and reconciling browser-only modules and any 
 5. Deploy. Use the free pages.dev HTTPS hostname. Confirm unauthorized visitors see only login and that the intended administrator can sign in. Verify the current Supabase URL configuration for the deployed origin, especially if adding password-reset or redirect-based authentication later.
 6. On Android use your supported browser's Install app / Add to Home screen option. On iPhone use Safari → Share → Add to Home Screen. No store listing is needed. Browser install options vary; internet and valid login remain required.
 
-No external hosting has been provisioned by this change. Free service limits and provider terms apply. Test data and legitimate business records must be distinguished before a live rollout. The existing Products, Milk Orders, Expenses and manually created Calendar records are still browser-based in this update and are not synchronized across devices. Open Supabase Preview → Compare browser and cloud records to identify unmatched or different IDs and business fields. This check is read-only; matching fields do not guarantee every database column is identical. Export a secure backup from the original device; never put a backup into a public repository. Do not start managing the same local-only inventory from multiple devices before reconciliation and cloud migration.
+No external hosting has been provisioned by this change. Free service limits and provider terms apply. Test data and legitimate business records must be distinguished before a live rollout. The cloud operations update described in README_CLOUD_OPERATIONS.md synchronizes Products, Milk Orders, Expenses and manually created Calendar records for reconciled devices. Open Supabase Preview → Compare browser and cloud records to identify unmatched or different IDs and business fields. This check is read-only; matching fields do not guarantee every database column is identical. Export a secure backup from the original device; never put a backup into a public repository. Do not start managing the same local-only inventory from multiple devices before reconciliation and cloud migration.
 
 ## Sharing bills
 

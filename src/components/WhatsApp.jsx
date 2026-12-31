@@ -3,15 +3,14 @@ import {localDay,planFor} from '../domain/business';
 import './WhatsApp.css';
 import {deliveryPaise, monthlyBills} from '../domain/business';
 import {billMessage,whatsappNumber,whatsappLink} from '../domain/billMessage';
-const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
 const money=n=>`₹${Number(n).toFixed(2)}`;
 const types=['Welcome','Product menu','Order confirmation','Monthly bill','Payment reminder','Subscription reminder','Delivery notification','Farm activity','Custom message'];
-export default function WhatsApp({customers=[],deliveries:cloudDeliveries=[],payments:cloudPayments=[]}){
+export default function WhatsApp({customers=[],deliveries:cloudDeliveries=[],payments:cloudPayments=[],products:cloudProducts=[],orders:cloudOrders=[],tasks:cloudTasks=[]}){
  const [id,setId]=useState('');const [type,setType]=useState('Welcome');const [month,setMonth]=useState(localDay().slice(0,7));const [date,setDate]=useState(localDay);const [orderId,setOrderId]=useState('');const [taskId,setTaskId]=useState('');const [draft,setDraft]=useState(null);const [notice,setNotice]=useState('');const [consent,setConsent]=useState(false);
  const c=customers.find(x=>String(x.id)===id);const number=whatsappNumber(c?.phone);
- const orders=read('aikya-orders',[]).filter(o=>String(o.customerId)===id&&o.status!=='Cancelled');const order=orders.find(o=>o.id===orderId);const tasks=read('aikya-calendar',[]).filter(t=>!t.done);const task=tasks.find(t=>t.id===taskId);
+ const orders=cloudOrders.filter(o=>String(o.customerId)===id&&o.status!=='Cancelled');const order=orders.find(o=>o.id===orderId);const tasks=cloudTasks.filter(t=>t.status==='Pending');const task=tasks.find(t=>t.id===taskId);
  const records=cloudDeliveries.filter(r=>String(r.customerId)===id&&r.status==='Delivered');const bill=monthlyBills(customers,cloudDeliveries,cloudPayments,month).find(b=>b.id===id);const plan=c?planFor(c,date):null;const delivery=records.find(r=>r.date===date);
- const products=read('aikya-products',[]).filter(p=>p.enabled&&Number(p.price)>0&&Number(p.stock)>0);
+ const products=cloudProducts.filter(p=>p.enabled&&Number(p.price)>0&&Number(p.stock)>0);
  let body='';let warning='';
  switch(type){
  case 'Welcome':body='Welcome to Aikya Dairy Farm! We offer fresh dairy products. Reply to this message to enquire or place an order.';break;

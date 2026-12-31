@@ -15,11 +15,11 @@ const definitions=[
   local:r=>[text(r.customerId),text(r.customerName),text(r.date),paise(r.total),paise(r.paid),text(r.method).toLowerCase(),text(r.status),sortItems((r.items??[]).map(itemLocal))],
   cloud:(r,all)=>[text(r.customer_id),text(r.customer_name),text(r.order_date),num(r.total_paise),num(r.paid_paise),text(r.payment_method).toLowerCase(),text(r.status),sortItems(all.order_items.filter(i=>text(i.order_id)===text(r.id)).map(itemCloud))]},
  {label:'Expenses',key:'aikya-expenses',table:'expenses',
-  local:r=>[text(r.date),text(r.category),text(r.description),num(r.amount)],
-  cloud:r=>[text(r.expense_date),text(r.category),text(r.description),num(r.amount_paise)]},
+  local:r=>[text(r.date),text(r.category),text(r.description),num(r.amount),false],
+  cloud:r=>[text(r.expense_date),text(r.category),text(r.description),num(r.amount_paise),Boolean(r.voided_at)]},
  {label:'Manual calendar activities',key:'aikya-calendar',table:'calendar_events',
-  local:r=>[text(r.title),text(r.date),text(r.category),text(r.notes),bool(r.done)],
-  cloud:r=>[text(r.title),text(r.event_date),text(r.category),text(r.description),r.status==='Completed']},
+  local:r=>[text(r.title),text(r.date),text(r.category),text(r.notes),r.done?'Completed':'Pending'],
+  cloud:r=>[text(r.title),text(r.event_date),text(r.category),text(r.description),text(r.status)]},
 ]
 export function auditOperations(storage,cloud) {
  return definitions.map(d=>{
