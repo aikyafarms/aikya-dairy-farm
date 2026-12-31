@@ -1,23 +1,25 @@
-import SupabasePreview from './components/SupabasePreview';
-import Backup from './components/Backup';
 import AuthGuard from './components/AuthGuard';
-import Reports from './components/Reports'
-import WhatsApp from './components/WhatsApp';
-import Calendar from './components/Calendar';
-import Orders from './components/Orders';
-import Products from './components/Products'
-import Subscriptions from './components/Subscriptions'
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, lazy, Suspense } from 'react'
 import {createCustomer,updateCustomer} from './services/customerService'
 import {loadCoreData,saveSubscription,saveDelivery,recordPayment} from './services/coreService'
 import {localDay,planFor,scheduled,monthlyBills,money,auditLegacy} from './domain/business'
 import './App.css'
-import Payments from "./components/Payments";
-import Deliveries from "./components/Deliveries";
+
+const SupabasePreview = lazy(()=>import('./components/SupabasePreview.jsx'))
+const Backup = lazy(()=>import('./components/Backup.jsx'))
+const Reports = lazy(()=>import('./components/Reports.jsx'))
+const WhatsApp = lazy(()=>import('./components/WhatsApp.jsx'))
+const Calendar = lazy(()=>import('./components/Calendar.jsx'))
+const Orders = lazy(()=>import('./components/Orders.jsx'))
+const Products = lazy(()=>import('./components/Products.jsx'))
+const Subscriptions = lazy(()=>import('./components/Subscriptions.jsx'))
+const Payments = lazy(()=>import('./components/Payments.jsx'))
+const Deliveries = lazy(()=>import('./components/Deliveries.jsx'))
 
 function App({ session, logout }) {
   const [page, setPage] = useState('Dashboard')
+  const [menuOpen,setMenuOpen]=useState(false)
   const [data,setData]=useState({customers:[],deliveries:[],payments:[]})
   const {customers,deliveries,payments}=data
   const [ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[issues,setIssues]=useState([])
@@ -87,7 +89,7 @@ function App({ session, logout }) {
 
   return (
     <div className="app">
-      <aside className="sidebar">
+      <aside className={'sidebar'+(menuOpen?' menu-open':'')}>
         <div className="brand">
           <span className="brand-icon">🥛</span>
           <div>
@@ -96,15 +98,18 @@ function App({ session, logout }) {
           </div>
         </div>
 
+        <button className="mobile-menu-toggle" aria-expanded={menuOpen} aria-controls="main-menu" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?'Close menu':'☰ Menu'}</button>
         <p className="menu-label">MAIN MENU</p>
 
-        <nav>
+        <nav id="main-menu" aria-label="Main menu">
           {menu.map((item, index) => (
             <button
               key={item}
               className={page === item ? 'active' : ''}
+              aria-current={page === item ? 'page' : undefined}
               onClick={() => {
                 setPage(item)
+                setMenuOpen(false)
                 setPlanCustomer(null)
                 setShowForm(false)
                 setEditing(null)
@@ -151,7 +156,8 @@ function App({ session, logout }) {
           {ready&&deliveries.some(r=>r.slot==null)&&<p>Some older deliveries have no recorded cloud slot. Their saved quantity, rate and status are used for billing; no slot is inferred. Legacy browser records are retained.</p>}
           {!ready&&!busy&&<p>Apply the verified core database migration and refresh. No browser data has been overwritten.</p>}
         </section>
-        {showPage&&<>
+        {showPage&&['Products','Milk Orders','Calendar','WhatsApp','Reports'].includes(page)&&<aside className="local-module-notice">Products, one-off orders, farm expenses and manual calendar activities still use this device’s browser storage. Subscription and delivery billing uses Supabase. Do not manage the same inventory from multiple devices until these modules are migrated. <button className="cancel-btn" onClick={()=>setPage('Supabase Preview')}>Check migration readiness</button></aside>}
+        {showPage&&<Suspense fallback={<section className="panel" role="status">Loading page…</section>}>
         {page === 'Dashboard' && (
           <>
             <section className="welcome">
@@ -398,7 +404,7 @@ function App({ session, logout }) {
           </section>
         )}
 
-        </>}
+        </Suspense>}
         <footer>© 2026 Aikya Dairy Farm. All rights reserved.</footer>
       </main>
     </div>

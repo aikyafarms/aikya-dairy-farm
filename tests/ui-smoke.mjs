@@ -45,6 +45,33 @@ try{
  await page.getByRole('button',{name:'Refresh cloud data'}).click();
  await page.getByText('Supabase data loaded').waitFor();
  assert.match(await row.innerText(),/₹25\.00/);
+ // Verify payment share uses the exact bill and requires recipient consent.
+ await row.getByRole('button',{name:'View bill'}).click();
+ await page.getByRole('button',{name:'Share bill on WhatsApp'}).click();
+ assert.match(await page.getByLabel('Bill message preview').inputValue(),/Outstanding: ₹25.00/);
+ assert.equal(await page.getByRole('button',{name:'Open WhatsApp'}).isDisabled(),true);
+ await page.getByLabel('I have verified this recipient').check();
+ const link=await page.getByRole('link',{name:'Open WhatsApp'}).getAttribute('href');
+ assert.match(link,/^https:\/\/wa.me\/919111111111\?text=/);
+ assert.match(new URL(link).searchParams.get('text'),/Outstanding: ₹25.00/);
+ await page.getByLabel('Message type').selectOption('reminder');
+ assert.equal(await page.getByRole('button',{name:'Open WhatsApp'}).isDisabled(),true);
+ // Do not click the external link or send a message.
+ await page.setViewportSize({width:390,height:844});
+ await page.getByRole('button',{name:'Menu',exact:false}).first().click();
+ await page.getByRole('button',{name:'Deliveries',exact:false}).first().click();
+ await page.getByText('Daily Milk Deliveries').waitFor();
+ assert.equal(await page.locator('#main-menu').isVisible(),false);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+ await page.getByRole('button',{name:'Menu',exact:false}).first().click();
+ await page.getByRole('button',{name:'WhatsApp',exact:false}).first().click();
+ await page.getByText('WhatsApp Messaging').waitFor();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+ await page.getByRole('button',{name:'Menu',exact:false}).first().click();
+ await page.getByRole('button',{name:'Supabase Preview',exact:false}).first().click();
+ await page.getByRole('button',{name:'Compare browser and cloud records'}).click();
+ await page.getByRole('columnheader',{name:'Browser only'}).waitFor();
+ assert.equal(await page.getByRole('row').filter({hasText:'Milk orders'}).count(),1);
  assert.deepEqual(errors,[]);
- console.log('UI smoke passed: customer create/edit, subscription update, delivered quantity, bill ₹45 and partial payment ₹20 (balance ₹25).');
+ console.log('UI smoke passed: core writes, exact WhatsApp bill and consent, responsive mobile navigation.');
 }finally{await browser.close()}

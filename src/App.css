@@ -475,3 +475,37 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+/* Phone-sized screens keep navigation and controls reachable without page overflow. */
+.mobile-menu-toggle{display:none}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #397451;outline-offset:2px}
+.logout-btn{border:1px solid #d3ddd5;background:#f7faf7;color:#214b31;padding:8px 12px;border-radius:6px;cursor:pointer}
+@media(max-width:700px){
+  .sidebar{position:relative;display:block;padding:12px 16px}
+  .sidebar .brand{margin:0;min-height:44px;padding-right:108px}
+  .sidebar .brand-icon{font-size:24px;padding:6px}
+  .sidebar .brand h2{font-size:17px}
+  .mobile-menu-toggle{display:block;position:absolute;right:16px;top:17px;background:#397451;color:white;border:none;border-radius:8px;padding:10px 12px;min-height:44px;cursor:pointer}
+  .sidebar .menu-label{display:none}
+  .sidebar nav{display:none}
+  .sidebar.menu-open nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin-top:16px;gap:6px}
+  .sidebar nav button{width:100%;white-space:normal;min-height:44px;padding:10px}
+  .main-content{padding:14px;overflow-wrap:anywhere}
+  .topbar{flex-wrap:wrap;margin-bottom:16px;gap:10px}
+  .topbar h1{font-size:24px}
+  .admin-profile{width:100%;min-width:0}
+  .admin-profile>div{min-width:0;flex:1}
+  .admin-profile small{word-break:break-word}
+  .panel,.stat-card{padding:14px}
+  .welcome{padding:16px}
+  .form-actions{flex-wrap:wrap}
+  input:not([type="checkbox"]),select,textarea{max-width:100%;min-width:0;font-size:16px}
+  .primary-btn,.cancel-btn,.delete-btn,.wa-send{min-height:44px}
+  .table-wrap{max-width:100%;overflow-x:auto}
+  th,td{padding:12px 8px}
+}
+.local-module-notice{border:1px solid #e5d7a9;background:#fff9e8;color:#614f22;padding:12px 16px;border-radius:10px;line-height:1.55;margin-bottom:16px;font-size:14px}
+.local-module-notice button{margin:6px 0 0 8px}
+.operations-audit{border-top:1px solid #dce5dd;margin-top:24px;padding-top:20px}
+.operations-audit .table-wrap{margin-top:12px}

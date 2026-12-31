@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {localDay,planFor} from './Subscriptions';
+import {localDay,planFor} from '../domain/business';
 import './Reports.css';
 import {deliveryPaise} from '../domain/business';
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};

@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {localDay,planFor,scheduled} from './Subscriptions';
+import {localDay,planFor,scheduled} from '../domain/business';
 import './Calendar.css';
 const key='aikya-calendar';
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};

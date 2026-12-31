@@ -1,6 +1,6 @@
 // UI smoke fixture only. Never copy this file into production src/lib.
 const day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
-const state={customers:[{id:1,name:'Demo Customer',phone:'9000000000',address:'Sample address',quantity:1,rate_paise:12000,start_date:day(),status:'Active'}],subscriptions:[],deliveries:[],payments:[]};
+const state={customers:[{id:1,name:'Demo Customer',phone:'9000000000',address:'Sample address',quantity:1,rate_paise:12000,start_date:day(),status:'Active'}],subscriptions:[],deliveries:[],payments:[],products:[],orders:[],order_items:[],expenses:[],calendar_events:[]};
 const session={user:{id:'demo-user',email:'demo@example.test'}};
 function query(table){
  let filters=[],payload,op='select',range=null,opts={};
