@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './customer.css';
+import CustomerAuth from './CustomerAuth';
+import { supabase } from '../lib/supabase';
 
 const products = [
   { id: 'milk-1l', name: 'Buffalo Milk', size: '1 litre', price: 100 },
@@ -8,6 +10,11 @@ const products = [
 
 export default function CustomerPortal() {
   const [cart, setCart] = useState({});
+  const [session, setSession] = useState(null);
+  useEffect(() => {
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event, current) => setSession(current));
+    return () => subscription.unsubscribe();
+  }, []);
   const [city, setCity] = useState('');
   const total = products.reduce((sum,p) => sum + p.price * (cart[p.id] || 0), 0);
   const count = Object.values(cart).reduce((a,b) => a+b, 0);
@@ -23,6 +30,7 @@ export default function CustomerPortal() {
     </section>
     <p role="status">Development preview — displayed prices are proposed catalogue values; live availability and ordering are not yet connected.</p>
     <label htmlFor="delivery-city">Delivery location </label><select id="delivery-city" value={city} onChange={e => setCity(e.target.value)}><option value="">Select location</option><option>Avanigadda</option><option>Vijayawada</option></select>
+    <CustomerAuth session={session}/>
     <h2>Our milk</h2>
     <section className="customer-products">
       {products.map(p => <article key={p.id}>
