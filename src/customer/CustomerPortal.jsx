@@ -98,8 +98,9 @@ function Workspace({session,initialCity}) {
 }
 export default function CustomerPortal() {
   const [session,setSession]=useState(null),[ready,setReady]=useState(false),[city,setCity]=useState('');
+  const [recovery,setRecovery]=useState(false);
   useEffect(()=>{
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,current)=>{setSession(current);setReady(true);});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,current)=>{if(event==='PASSWORD_RECOVERY')setRecovery(true);if(event==='SIGNED_OUT')setRecovery(false);setSession(current);setReady(true);});
     return ()=>subscription.unsubscribe();
   },[]);
   return <main className="customer-portal">
@@ -107,7 +108,7 @@ export default function CustomerPortal() {
     <section className="customer-hero"><p>AIKYA FARMS · BUFFALO MILK</p><h1>Fresh milk.<br/>Every day.</h1><p>Daily delivery, flexible quantities and simple monthly billing.</p></section>
     {!ready?<p role="status">Loading secure session…</p>:<>
       {!session&&<section className="customer-card"><h2>Milk prices</h2><label>Delivery city <select value={city} onChange={e=>setCity(e.target.value)}><option value="">Compare cities</option>{CITIES.map(c=><option key={c}>{c}</option>)}</select></label><MilkPrices city={city}/></section>}
-      <CustomerAuth session={session}/>{session&&<Workspace key={session.user.id} session={session} initialCity={city}/>}
+      <CustomerAuth session={session} recovery={recovery}/>{session&&!recovery&&<Workspace key={session.user.id} session={session} initialCity={city}/>}
     </>}
     <footer>AIKYA FARMS · Monthly billing · Delivery subject to availability</footer>
   </main>;
