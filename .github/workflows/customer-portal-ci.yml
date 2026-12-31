@@ -23,3 +23,10 @@ jobs:
       - run: node --test tests/customer-pricing.test.js
       - run: npm run build
       - run: test -f dist/index.html && test -f dist/customer.html
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: customer-portal-preview-template
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
