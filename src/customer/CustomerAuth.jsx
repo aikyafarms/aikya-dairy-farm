@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { customerSupabase as supabase } from './customerSupabase';
 
 export default function CustomerAuth({ session }) {
   const [mode,setMode] = useState('login');
@@ -27,8 +27,8 @@ export default function CustomerAuth({ session }) {
     catch { setMessage('Sign out failed. Please retry.'); }
     finally { setBusy(false); }
   }
-  if(session) return <section><p>Signed in as {session.user.email}</p><button disabled={busy} onClick={logout}>Sign out</button><p role="status">{message}</p></section>;
-  return <section><h2>{mode==='register'?'Create customer account':'Customer sign in'}</h2>
+  if(session) return <section className="customer-card"><p>Signed in as {session.user.email}</p><button disabled={busy} onClick={logout}>Sign out</button><p role="status">{message}</p></section>;
+  return <section className="customer-card"><h2>{mode==='register'?'Create customer account':'Customer sign in'}</h2>
     <form onSubmit={submit}>
       <label>Email <input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
       <label>Password <input type="password" autoComplete={mode==='register'?'new-password':'current-password'} minLength={8} required value={password} onChange={e=>setPassword(e.target.value)}/></label>

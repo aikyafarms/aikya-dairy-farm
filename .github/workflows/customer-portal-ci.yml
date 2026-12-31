@@ -1,0 +1,25 @@
+name: Customer portal checks
+on:
+  push:
+    branches: [feature/customer-portal]
+  pull_request:
+    branches: [feature/supabase-integration]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VITE_SUPABASE_URL: https://example.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/customer-pricing.test.js
+      - run: npm run build
+      - run: test -f dist/index.html && test -f dist/customer.html

@@ -11,6 +11,8 @@ import {validDate} from '../domain/business';
 function mapCustomer(row) {
     return {
         id: row.id,
+        userId: row.user_id ?? null,
+        portalCity: row.portal_city ?? null,
         name: row.name,
         phone: row.phone,
         address: row.address ?? '',

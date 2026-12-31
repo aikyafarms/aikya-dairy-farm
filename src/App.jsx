@@ -1,4 +1,5 @@
 import AuthGuard from './components/AuthGuard';
+import CustomerRequests, { resolvePortalRequest } from './components/CustomerRequests';
 
 import { useEffect, useState, useRef, lazy, Suspense } from 'react'
 import {createCustomer,updateCustomer} from './services/customerService'
@@ -86,6 +87,7 @@ function App({ session, logout }) {
     'Reports',
     'Backup & Restore',
     'Supabase Preview',
+    'Customer Requests',
   ]
 
   async function addCustomer(e) {
@@ -133,7 +135,7 @@ function App({ session, logout }) {
                 setEditing(null)
               }}
             >
-              {['▦', '👥', '🥛', '📅', '💳', '🚚', '🧀', '🗓', '💬', '📊', '💾', '🗄️'][index]}
+              {['▦', '👥', '🥛', '📅', '💳', '🚚', '🧀', '🗓', '💬', '📊', '💾', '🗄️', '📥'][index]}
               {' '}{item}
             </button>
           ))}
@@ -413,8 +415,9 @@ function App({ session, logout }) {
         {page === 'Reports' && <Reports customers={customers} deliveries={deliveries} payments={payments} products={products} orders={orders} expenses={expenses} busy={busy} onExpense={(...args)=>mutateOperations(()=>saveExpense(...args))} onVoid={(...args)=>mutateOperations(()=>voidExpense(...args))}/>}
         {page === 'Backup & Restore' && <Backup cloudData={{...data,operations:operations?.raw??null}} cloudReady={ready} operationsReady={!!operations}/>}
         {page === 'Supabase Preview' && <SupabasePreview />}
+        {page === 'Customer Requests' && <CustomerRequests customers={customers} busy={busy} onResolve={(...args)=>mutate(()=>resolvePortalRequest(...args))}/>}
 
-        {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore', 'Supabase Preview'].includes(page) && (
+        {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore', 'Supabase Preview', 'Customer Requests'].includes(page) && (
           <section className="panel coming-soon">
             <span>🚧</span>
             <h2>{page}</h2>
