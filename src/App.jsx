@@ -19,6 +19,7 @@ const Orders = lazy(()=>import('./components/Orders.jsx'))
 const Products = lazy(()=>import('./components/Products.jsx'))
 const Subscriptions = lazy(()=>import('./components/Subscriptions.jsx'))
 const Payments = lazy(()=>import('./components/Payments.jsx'))
+const Referrals = lazy(()=>import('./components/Referrals.jsx'))
 const Deliveries = lazy(()=>import('./components/Deliveries.jsx'))
 
 function App({ session, logout }) {
@@ -89,6 +90,7 @@ function App({ session, logout }) {
     'Backup & Restore',
     'Supabase Preview',
     'Customer Requests',
+    'Referrals',
   ]
 
   async function addCustomer(e) {
@@ -130,7 +132,7 @@ function App({ session, logout }) {
                 setEditing(null)
               }}
             >
-              <span className="menu-icon" aria-hidden="true">{['▦', '♙', '◫', '◷', '₹', '↗', '□', '▤', '◇', '▥', '↓', '◉', '⌑'][index]}</span>
+              <span className="menu-icon" aria-hidden="true">{['▦', '♙', '◫', '◷', '₹', '↗', '□', '▤', '◇', '▥', '↓', '◉', '⌑', '🎁'][index]}</span>
               <span>{item}</span>
             </button>
           ))}
@@ -411,9 +413,10 @@ function App({ session, logout }) {
         {page === 'Reports' && <Reports customers={customers} deliveries={deliveries} payments={payments} products={products} orders={orders} expenses={expenses} busy={busy} onExpense={(...args)=>mutateOperations(()=>saveExpense(...args))} onVoid={(...args)=>mutateOperations(()=>voidExpense(...args))}/>}
         {page === 'Backup & Restore' && <Backup cloudData={{...data,operations:operations?.raw??null}} cloudReady={ready} operationsReady={!!operations}/>}
         {page === 'Supabase Preview' && <SupabasePreview />}
+        {page === 'Referrals' && <Referrals customers={customers} busy={busy}/>}
         {page === 'Customer Requests' && <CustomerRequests customers={customers} busy={busy} onResolve={(...args)=>mutate(()=>resolvePortalRequest(...args))}/>}
 
-        {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore', 'Supabase Preview', 'Customer Requests'].includes(page) && (
+        {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore', 'Supabase Preview', 'Customer Requests', 'Referrals'].includes(page) && (
           <section className="panel coming-soon">
             <span>🚧</span>
             <h2>{page}</h2>

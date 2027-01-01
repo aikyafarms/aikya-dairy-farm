@@ -24,7 +24,7 @@ jobs:
       - name: Test database transactions against disposable database
         run: |
           npm install --no-save --package-lock=false @electric-sql/pglite@0.6.4
-          node --test tests/sql.test.mjs tests/operations-sql.test.mjs
+          node --test tests/sql.test.mjs tests/operations-sql.test.mjs tests/referral-sql.test.mjs
       - name: Test encrypted backup and cron using synthetic fixtures
         run: |
           bash -n scripts/aikya-full-backup.sh
