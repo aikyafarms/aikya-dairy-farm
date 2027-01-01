@@ -1,0 +1,7 @@
+# Customer portal implementation
+
+Registration, subscription changes, and one-time order requests are submitted by confirmed email users to a separate RLS-protected request table. The verified city is stored on the customer after administrator approval. Avanigadda costs 10000 paise per litre and Vijayawada costs 12000 paise per litre (half for 500 ml). Prices are computed by the backend. Existing records, historic bills and the global product catalogue are not repriced.
+
+Admin approval creates a customer and the initial plan, or links a manually verified existing customer without modifying their existing agreement. New plans start tomorrow. One-time orders reserve stock transactionally after approval and use the existing order ledger. Subscription monthly bills use delivered quantities and saved rates minus recorded payments. Manual payment only. User accounts have read-only access to their own plans, deliveries, payments and orders. Customer submissions cannot set owner, price, status, payment or role.
+
+Deployment: apply and verify the portal SQL first. Build and test both entry points from the feature branch; use a preview deployment and configure the exact allowed customer email confirmation redirect before exposing registration. Confirm actual email delivery (default SMTP may restrict recipients). Do not expose secrets or deploy to the live admin branch until acceptance tests pass. Mobile OTP and domain purchase deferred.

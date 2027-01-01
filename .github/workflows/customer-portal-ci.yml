@@ -1,0 +1,38 @@
+name: Customer portal checks
+on:
+  push:
+    branches: [feature/customer-portal, feature/premium-ui-redesign]
+  pull_request:
+    branches: [feature/supabase-integration, feature/customer-portal]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VITE_SUPABASE_URL: https://example.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/*.test.js
+      - run: npm run build
+      - run: test -f dist/index.html && test -f dist/customer.html
+      - name: Install browser test tooling
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Customer responsive browser smoke test
+        run: node tests/customer-ui-smoke.mjs dist
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: customer-portal-preview-template
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1

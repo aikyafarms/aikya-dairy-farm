@@ -1,4 +1,6 @@
 import AuthGuard from './components/AuthGuard';
+import Brand from './brand/Brand';
+import CustomerRequests, { resolvePortalRequest } from './components/CustomerRequests';
 
 import { useEffect, useState, useRef, lazy, Suspense } from 'react'
 import {createCustomer,updateCustomer} from './services/customerService'
@@ -86,6 +88,7 @@ function App({ session, logout }) {
     'Reports',
     'Backup & Restore',
     'Supabase Preview',
+    'Customer Requests',
   ]
 
   async function addCustomer(e) {
@@ -108,16 +111,10 @@ function App({ session, logout }) {
   return (
     <div className="app">
       <aside className={'sidebar'+(menuOpen?' menu-open':'')}>
-        <div className="brand">
-          <span className="brand-icon">🥛</span>
-          <div>
-            <h2>Aikya Dairy</h2>
-            <small>Farm Management</small>
-          </div>
-        </div>
+        <div className="brand"><Brand inverse subtitle="Farm management" /></div>
 
         <button className="mobile-menu-toggle" aria-expanded={menuOpen} aria-controls="main-menu" onClick={()=>setMenuOpen(v=>!v)}>{menuOpen?'Close menu':'☰ Menu'}</button>
-        <p className="menu-label">MAIN MENU</p>
+        <p className="menu-label">WORKSPACE</p>
 
         <nav id="main-menu" aria-label="Main menu">
           {menu.map((item, index) => (
@@ -133,15 +130,15 @@ function App({ session, logout }) {
                 setEditing(null)
               }}
             >
-              {['▦', '👥', '🥛', '📅', '💳', '🚚', '🧀', '🗓', '💬', '📊', '💾', '🗄️'][index]}
-              {' '}{item}
+              <span className="menu-icon" aria-hidden="true">{['▦', '♙', '◫', '◷', '₹', '↗', '□', '▤', '◇', '▥', '↓', '◉', '⌑'][index]}</span>
+              <span>{item}</span>
             </button>
           ))}
         </nav>
 
         <div className="sidebar-footer">
-          <small>Admin Panel</small>
-          <strong>Aikya Dairy Farm</strong>
+          <small>Avanigadda · Vijayawada</small>
+          <a href="/customer">Open customer portal ↗</a>
         </div>
       </aside>
 
@@ -149,10 +146,10 @@ function App({ session, logout }) {
         <header className="topbar">
           <div>
             <h1>{page}</h1>
-            <p>Aikya Dairy Farm Management System</p>
+            <p>Farm management / {new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})}</p>
           </div>
           <div className="admin-profile">
-          <span>👤</span>
+          <span className="admin-avatar" aria-hidden="true">A</span>
   <div>
     <strong>Administrator</strong>
     <small>{session.user.email}</small>
@@ -167,8 +164,8 @@ function App({ session, logout }) {
           </div>
         </header>
 
-        <section className="panel" style={{marginBottom:16}}>
-          <div className="customer-toolbar"><strong>{busy?'Synchronizing…':ready?'Supabase data loaded':'Cloud data not available'}</strong><button className="cancel-btn" disabled={busy} onClick={reload}>Refresh cloud data</button></div>
+        <section className="panel sync-panel" style={{marginBottom:16}}>
+          <div className="customer-toolbar"><strong className={ready&&!busy?'sync-ready':''}>{busy?'Synchronizing…':ready?'Supabase data loaded':'Cloud data not available'}</strong><button className="cancel-btn" disabled={busy} onClick={reload}>Refresh cloud data</button></div>
           {error&&<p role="alert">{error}</p>}
           {issues.length>0&&<div role="alert"><strong>Legacy data needs reconciliation before billing or editing.</strong><ul>{issues.map(i=><li key={i}>{i}</li>)}</ul><p>Browser records are intact. Export a backup and reconcile them with Supabase before proceeding.</p><button className="primary-btn" onClick={()=>setPage('Backup & Restore')}>Export backup</button></div>}
           {ready&&deliveries.some(r=>r.slot==null)&&<p>Some older deliveries have no recorded cloud slot. Their saved quantity, rate and status are used for billing; no slot is inferred. Legacy browser records are retained.</p>}
@@ -180,18 +177,19 @@ function App({ session, logout }) {
           <>
             <section className="welcome">
               <div>
-                <h2>Welcome to Aikya Dairy Farm! 🐃</h2>
+                <p className="welcome-kicker">AIKYA FARMS</p>
+                <h2>Welcome to your farm.</h2>
                 <p>Manage your customers, milk orders, deliveries and payments.</p>
               </div>
-              <span className="welcome-icon">🥛</span>
+              <button className="welcome-action" onClick={()=>setPage('Deliveries')}>View deliveries →</button>
             </section>
 
             <section className="stats-grid">
               {[
-                ['Total Customers', customers.length, '👥'],
-                ["Today's Delivered Customers", deliveries.filter(r=>r.date===today&&r.status==='Delivered').length, '🥛'],
-                ['Monthly Milk Billed', money(bills.reduce((s,b)=>s+b.billed,0)), '💰'],
-                ['Monthly Outstanding', money(bills.reduce((s,b)=>s+Math.max(0,b.balance),0)), '⏳'],
+                ['Total Customers', customers.length, '♙'],
+                ["Today's Delivered Customers", deliveries.filter(r=>r.date===today&&r.status==='Delivered').length, '✓'],
+                ['Monthly Milk Billed', money(bills.reduce((s,b)=>s+b.billed,0)), '₹'],
+                ['Monthly Outstanding', money(bills.reduce((s,b)=>s+Math.max(0,b.balance),0)), '◷'],
               ].map(([title, value, icon]) => (
                 <article className="stat-card" key={title}>
                   <div className="stat-top">
@@ -199,7 +197,7 @@ function App({ session, logout }) {
                     <span className="stat-icon">{icon}</span>
                   </div>
                   <h2>{value}</h2>
-                  <small>Business overview</small>
+
                 </article>
               ))}
             </section>
@@ -413,8 +411,9 @@ function App({ session, logout }) {
         {page === 'Reports' && <Reports customers={customers} deliveries={deliveries} payments={payments} products={products} orders={orders} expenses={expenses} busy={busy} onExpense={(...args)=>mutateOperations(()=>saveExpense(...args))} onVoid={(...args)=>mutateOperations(()=>voidExpense(...args))}/>}
         {page === 'Backup & Restore' && <Backup cloudData={{...data,operations:operations?.raw??null}} cloudReady={ready} operationsReady={!!operations}/>}
         {page === 'Supabase Preview' && <SupabasePreview />}
+        {page === 'Customer Requests' && <CustomerRequests customers={customers} busy={busy} onResolve={(...args)=>mutate(()=>resolvePortalRequest(...args))}/>}
 
-        {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore', 'Supabase Preview'].includes(page) && (
+        {!['Dashboard', 'Customers', 'Deliveries', 'Payments', 'Subscriptions', 'Products', 'Milk Orders', 'Calendar', 'WhatsApp', 'Reports', 'Backup & Restore', 'Supabase Preview', 'Customer Requests'].includes(page) && (
           <section className="panel coming-soon">
             <span>🚧</span>
             <h2>{page}</h2>
@@ -423,7 +422,7 @@ function App({ session, logout }) {
         )}
 
         </Suspense>}
-        <footer>© 2026 Aikya Dairy Farm. All rights reserved.</footer>
+        <footer>© {new Date().getFullYear()} Aikya Farms</footer>
       </main>
     </div>
   )

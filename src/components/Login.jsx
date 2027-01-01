@@ -1,6 +1,6 @@
-
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
+import Brand from '../brand/Brand';
 import './Login.css';
 
 export default function Login() {
@@ -14,16 +14,12 @@ export default function Login() {
         e.preventDefault();
         setLoading(true);
         setError('');
-
         try {
-            const { error } =
-                await supabase.auth.signInWithPassword({
-                    email: email.trim(),
-                    password
-                });
-
+            const { error } = await supabase.auth.signInWithPassword({
+                email: email.trim(),
+                password
+            });
             if (error) throw error;
-
         } catch (err) {
             setError(err.message || 'Unable to sign in');
         } finally {
@@ -32,89 +28,41 @@ export default function Login() {
     };
 
     return (
-        <div className="login-page">
-            <div className="login-container">
-
-                <div className="login-brand">
-                    <div className="login-logo">🥛</div>
-                    <h1>AIKYA DAIRY FARM</h1>
-                    <p>Farm Management System</p>
+        <main className="login-page login-page--split">
+            <section className="login-visual">
+                <Brand inverse subtitle="Dairy farm" />
+                <div className="login-story">
+                    <p>From our farm to your home</p>
+                    <h1>Rooted in nature.<br /><em>Delivered with love.</em></h1>
+                    <div className="login-story-rule" />
+                    <p>Premium farm-fresh buffalo milk.<br />Avanigadda &amp; Vijayawada.</p>
                 </div>
-
+            </section>
+            <section className="login-container">
                 <div className="login-card">
+                    <p className="login-eyebrow">Administrator portal</p>
                     <h2>Welcome Back</h2>
-                    <p>Sign in to manage your dairy farm</p>
-
+                    <p>Sign in to manage your farm.</p>
                     <form onSubmit={handleLogin}>
-
-                        <label>Email Address</label>
-                        <input
-                            type="email"
-                            placeholder="Enter your email"
-                            value={email}
-                            onChange={(e) =>
-                                setEmail(e.target.value)
-                            }
-                            autoComplete="username"
-                            required
-                        />
-
-                        <label>Password</label>
-
+                        <label htmlFor="admin-email">Email Address</label>
+                        <input id="admin-email" type="email" placeholder="name@example.com" value={email}
+                            onChange={e => setEmail(e.target.value)} autoComplete="username" required />
+                        <label htmlFor="admin-password">Password</label>
                         <div className="password-wrapper">
-                            <input
-                                type={showPassword
-                                    ? 'text'
-                                    : 'password'}
-                                placeholder="Enter your password"
-                                value={password}
-                                onChange={(e) =>
-                                    setPassword(e.target.value)
-                                }
-                                autoComplete="current-password"
-                                required
-                            />
-
-                            <button
-                                type="button"
-                                className="password-toggle"
-                                onClick={() =>
-                                    setShowPassword(!showPassword)
-                                }
-                            >
-                                {showPassword ? 'Hide' : 'Show'}
-                            </button>
+                            <input id="admin-password" type={showPassword ? 'text' : 'password'}
+                                placeholder="Enter your password" value={password}
+                                onChange={e => setPassword(e.target.value)} autoComplete="current-password" required />
+                            <button type="button" className="password-toggle" aria-pressed={showPassword}
+                                onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide' : 'Show'}</button>
                         </div>
-
-                        {error && (
-                            <div className="login-error" role="alert">
-                                {error}
-                            </div>
-                        )}
-
-                        <button
-                            type="submit"
-                            className="login-button"
-                            disabled={loading}
-                        >
-                            {loading
-                                ? 'Signing in...'
-                                : 'Sign In'}
-                        </button>
-
+                        {error && <div className="login-error" role="alert">{error}</div>}
+                        <button type="submit" className="login-button" disabled={loading}>{loading ? 'Signing in...' : 'Sign In'}</button>
                     </form>
-
-                    <div className="login-security">
-                        🔒 Secure Administrator Access
-                    </div>
+                    <div className="login-security">Secure administrator access</div>
+                    <div className="login-customer-link">Looking for your milk account? <a href="/customer">Customer portal</a></div>
                 </div>
-
-                <div className="login-footer">
-                    © 2026 Aikya Dairy Farm.
-                    All rights reserved.
-                </div>
-
-            </div>
-        </div>
+                <footer className="login-footer">© {new Date().getFullYear()} Aikya Farms</footer>
+            </section>
+        </main>
     );
 }

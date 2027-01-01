@@ -1,0 +1,23 @@
+:root {
+  --aikya-forest: #09291e;
+  --aikya-green: #18543d;
+  --aikya-gold: #d8b775;
+  --aikya-ivory: #f9f3e4;
+  --aikya-paper: #fffcf6;
+  --aikya-ink: #17201c;
+  --aikya-muted: #586960;
+  --aikya-line: #e4dfd1;
+  --aikya-serif: Georgia, 'Times New Roman', serif;
+  --aikya-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+.aikya-brand { display:inline-flex; align-items:center; gap:12px; color:var(--aikya-forest); text-align:left; line-height:1; flex-shrink:0; max-width:100%; }
+.aikya-brand--inverse { color:var(--aikya-ivory); }
+.aikya-mark { position:relative; display:grid; place-items:center; width:48px; height:48px; border:1px solid #b29456; border-radius:50%; background:var(--aikya-forest); flex:0 0 48px; box-shadow:inset 0 0 0 4px #09291e,inset 0 0 0 5px #b29456; }
+.aikya-mark::before { content:''; position:absolute; width:17px; height:23px; border-radius:0 75% 75% 75%; transform:rotate(45deg); background:linear-gradient(135deg,#fffae7,#d8b775); top:11px; left:15px; }
+.aikya-mark span { position:absolute; width:9px; height:15px; background:#244b36; border-radius:0 80% 0 80%; transform:rotate(25deg); top:19px; left:23px; }
+.aikya-wordmark { display:grid; gap:7px; min-width:0; }
+.aikya-wordmark strong { font-family:var(--aikya-serif); font-size:clamp(1.18rem,2.2vw,1.55rem); font-weight:600; letter-spacing:.075em; white-space:nowrap; }
+.aikya-wordmark strong span { font-weight:400; }
+.aikya-wordmark small { font-family:var(--aikya-sans); color:#6c725e; font-size:10px; letter-spacing:.19em; font-weight:650; text-transform:uppercase; }
+.aikya-brand--inverse .aikya-wordmark small { color:var(--aikya-gold); }
+@media(max-width:360px){.aikya-mark{width:42px;height:42px;flex-basis:42px}.aikya-mark::before{top:8px;left:12px}.aikya-mark span{top:16px;left:20px}.aikya-brand{gap:9px}.aikya-wordmark strong{font-size:1.15rem}}
