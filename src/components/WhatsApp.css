@@ -1,1 +1,10 @@
 .wa-page{display:grid;gap:16px}.wa-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.wa-form{display:flex;flex-direction:column;gap:14px}.wa-form label{display:flex;flex-direction:column;gap:6px;font-weight:600}.wa-form select,.wa-form textarea,.wa-form input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccd8ce;border-radius:8px;font:inherit;background:white;color:#203b29}.wa-form textarea{resize:vertical;background:#eef7ed;line-height:1.5}.wa-form .wa-check{flex-direction:row;align-items:flex-start;font-weight:400}.wa-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.wa-send{background:#176b40;color:white;text-decoration:none;padding:10px 15px;border-radius:8px;font-weight:600}.wa-form button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:800px){.wa-layout{grid-template-columns:1fr}}
+.bill-share{display:grid;gap:12px;border:1px solid #dce5dd;border-radius:12px;padding:16px;margin-top:16px;max-width:600px;background:#f7faf7}
+.bill-share h3,.bill-share p{margin:0}
+.bill-share textarea{width:100%;padding:12px;resize:vertical;border-radius:8px;border:1px solid #ccd8ce;background:#fff;font:inherit;line-height:1.5}
+.bill-share-options label{display:grid;gap:6px}
+.bill-consent{display:flex;align-items:flex-start;gap:10px}
+.bill-consent input{margin:3px 0 0;flex-shrink:0}
+.share-bill-btn{margin-left:8px}
+@media(max-width:480px){.share-bill-btn{margin:8px 0 0}.payment-invoice>button{width:100%}}
+@media print{.bill-share,.bill-share *{display:none!important}}

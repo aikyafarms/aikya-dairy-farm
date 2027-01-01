@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './Backup.css';
 
-export default function Backup() {
+export default function Backup({cloudData=null,cloudReady=false,operationsReady=false}) {
     const [message, setMessage] = useState('');
 
     function downloadBackup() {
@@ -11,19 +11,20 @@ export default function Backup() {
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
 
-                if (key && key.startsWith('aikya-')) {
+                if (key && ['aikya-customers','aikya-deliveries','aikya-payments','aikya-products','aikya-orders','aikya-calendar','aikya-expenses'].includes(key)) {
                     data[key] = localStorage.getItem(key);
                 }
             }
 
-            if (Object.keys(data).length === 0) {
+            if (Object.keys(data).length === 0 && !cloudReady) {
                 setMessage('No business data found.');
                 return;
             }
 
             const backup = {
                 application: 'Aikya Dairy Farm',
-                version: 1,
+                version: 3,
+                cloudData: cloudReady ? cloudData : null,
                 exportedAt: new Date().toISOString(),
                 data
             };
@@ -79,8 +80,7 @@ export default function Backup() {
                 <h3>Download Business Data</h3>
 
                 <p>
-                    Export existing local business records
-                    into a JSON backup file.
+                    Export available cloud customer, subscription, delivery and payment records alongside untouched legacy browser data. {operationsReady?'Products, orders, order items, expenses and calendar activities are included.':'Operations cloud records are currently unavailable; the export may be incomplete.'}
                 </p>
 
                 <div className="backup-modules">
@@ -95,7 +95,7 @@ export default function Backup() {
                     className="backup-button"
                     onClick={downloadBackup}
                 >
-                    Download Full Backup
+                    Download Available Data Backup
                 </button>
 
                 {message && (
