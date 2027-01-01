@@ -9,7 +9,7 @@ import { resolve, extname, sep } from 'node:path';
 const require=createRequire(import.meta.url);
 const {chromium}=require('playwright');
 const root=resolve(process.argv[2]||'dist');
-const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const server=createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost');
@@ -48,6 +48,7 @@ try {
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
       const send=(data,status=200)=>route.fulfill({status,headers,body:JSON.stringify(data)});
       if(url.pathname.endsWith('/auth/v1/signup')) {authActions.push('signup');return send({user:mockUser,session:null});}
+      if(url.pathname.endsWith('/auth/v1/recover')) {authActions.push('recover');return send({});}
       if(url.pathname.endsWith('/auth/v1/resend')) {authActions.push('resend');return send({});}
       if(url.pathname.endsWith('/auth/v1/token')) return send({access_token:token,refresh_token:'synthetic-refresh',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user:mockUser});
       if(url.pathname.endsWith('/auth/v1/user'))return send(mockUser);
@@ -69,9 +70,21 @@ try {
       assert.ok(result.page<=result.viewport+1,width+'px '+label+' document overflow: '+JSON.stringify(result));
       assert.deepEqual(result.overflow,[],width+'px '+label+' control overflow');
     };
+    await page.goto(base+'/');
+    await page.getByRole('heading',{name:'Welcome Back'}).waitFor();
+    await noOverflow('admin sign-in');
+    await page.getByLabel('Password',{exact:true}).fill('SyntheticOnly123!');
+    await page.getByRole('button',{name:'Show',exact:true}).click();
+    assert.equal(await page.getByLabel('Password',{exact:true}).getAttribute('type'),'text');
+    await page.getByRole('button',{name:'Hide',exact:true}).click();
+    assert.equal(await page.getByRole('link',{name:'Customer portal'}).getAttribute('href'),'/customer');
     await page.goto(base+'/customer.html');
     await page.getByRole('heading',{name:'Customer sign in'}).waitFor();
     await noOverflow('sign-in');
+    await page.getByLabel('Email',{exact:true}).fill('qa-mobile@example.invalid');
+    await page.getByRole('button',{name:'Forgot password?'}).click();
+    await page.getByText('If an account exists for this email',{exact:false}).waitFor();
+    assert.deepEqual(authActions,['recover']);
     await page.getByLabel('Delivery city').selectOption({label:'Vijayawada'});
     assert.match(await page.locator('.customer-products').innerText(),/₹120\.00/);
     await page.getByRole('button',{name:'Create an account'}).click();
@@ -86,7 +99,7 @@ try {
     await page.getByText('If registration is available',{exact:false}).waitFor();
     await page.getByRole('button',{name:'Resend confirmation email'}).click();
     await page.getByText('If confirmation is still required',{exact:false}).waitFor();
-    assert.deepEqual(authActions,['signup','resend']);
+    assert.deepEqual(authActions,['recover','signup','resend']);
     await page.getByLabel('Email',{exact:true}).fill('qa-mobile@example.invalid');
     await page.getByLabel('Password',{exact:true}).fill('SyntheticOnly123!');
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
@@ -97,6 +110,10 @@ try {
     assert.match(await billed.innerText(),rate===12000?/₹240\.00/:/₹200\.00/);
     assert.match(await page.locator('.customer-card').filter({has:page.getByRole('heading',{name:'Monthly milk bill'})}).locator('article').filter({hasText:'Balance'}).innerText(),rate===12000?/₹190\.00/:/₹150\.00/);
     await noOverflow('signed-in account');
+    await page.getByRole('navigation',{name:'Customer account sections'}).getByRole('link',{name:'Bills'}).click();
+    assert.equal(new URL(page.url()).hash,'#milk-bill');
+    await page.getByRole('navigation',{name:'Customer account sections'}).getByRole('link',{name:'Order'}).click();
+    assert.equal(new URL(page.url()).hash,'#milk-order');
     await page.getByRole('button',{name:'Add 1 litre'}).click();
     await page.getByRole('button',{name:'Add 500 ml'}).click();
     assert.match(await page.getByText('Order estimate:',{exact:false}).innerText(),rate===12000?/₹180\.00/:/₹150\.00/);

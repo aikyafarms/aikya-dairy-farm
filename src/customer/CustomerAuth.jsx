@@ -81,19 +81,32 @@ export default function CustomerAuth({ session, recovery }) {
     setMode(mode==='register'?'login':'register');
     setFeedback(null);setPassword('');setShowPassword(false);
   }
-  if(session && recovery) return <section className="customer-card"><h2>Reset your password</h2><form onSubmit={updatePassword}><label>New password <input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>Update password</button></form><button disabled={busy} onClick={logout}>Cancel and sign out</button><p role="status">{feedback?.message}</p></section>;
-  if(session) return <section className="customer-card"><p>Signed in as {session.user.email}</p><button disabled={busy} onClick={logout}>Sign out</button><p role="status">{feedback?.message}</p></section>;
-  return <section className="customer-card"><h2>{mode==='register'?'Create customer account':'Customer sign in'}</h2>
+  if(session && recovery) return <section className="customer-card customer-auth">
+    <p className="auth-kicker">Account recovery</p><h2>Reset your password</h2><p className="auth-intro">Choose a new password to secure your account.</p>
+    <form onSubmit={updatePassword}><label>New password <input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>Update password</button></form>
+    <button className="auth-link" disabled={busy} onClick={logout}>Cancel and sign out</button>
+    <p className="auth-feedback" role="status">{feedback?.message}</p></section>;
+  if(session) return <section className="customer-card customer-session"><div><small>Signed in as</small><strong>{session.user.email}</strong></div><button className="auth-link" disabled={busy} onClick={logout}>Sign out</button><p className="auth-feedback" role="status">{feedback?.message}</p></section>;
+  return <section className="customer-card customer-auth" id="customer-auth">
+    <p className="auth-kicker">Your daily dairy</p>
+    <h2>{mode==='register'?'Create customer account':'Customer sign in'}</h2>
+    <p className="auth-intro">{mode==='register'?'Join Aikya Farms and request your milk subscription.':'Welcome back. Manage your milk deliveries and bills.'}</p>
     <form onSubmit={submit}>
-      <label>Email <input ref={emailInput} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-      <label>Password <input type={showPassword?'text':'password'} autoComplete={mode==='register'?'new-password':'current-password'} minLength={mode==='register'?8:undefined} required value={password} onChange={e=>setPassword(e.target.value)}/></label>
-      {mode==='register'&&<p>Use at least 8 characters. Confirm your email before signing in.</p>}
-      <button type="button" onClick={()=>setShowPassword(v=>!v)}>{showPassword?'Hide password':'Show password'}</button>
+      <label htmlFor="customer-email">Email</label>
+      <input id="customer-email" ref={emailInput} type="email" placeholder="name@example.com" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)}/>
+      <label htmlFor="customer-password">Password</label>
+      <div className="customer-password">
+        <input id="customer-password" type={showPassword?'text':'password'} placeholder={mode==='register'?'At least 8 characters':'Enter your password'} autoComplete={mode==='register'?'new-password':'current-password'} minLength={mode==='register'?8:undefined} required value={password} onChange={e=>setPassword(e.target.value)}/>
+        <button className="password-visibility" type="button" aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{showPassword?'Hide password':'Show password'}</button>
+      </div>
+      {mode==='register'&&<p className="auth-help">Use at least 8 characters. Confirm your email before signing in.</p>}
+      {mode==='login'&&<button className="auth-link forgot-link" type="button" disabled={busy} onClick={resetPassword}>Forgot password?</button>}
       <button type="submit" disabled={busy}>{busy?'Please wait…':mode==='register'?'Register':'Sign in'}</button>
     </form>
-    <p role="status" aria-live="polite">{feedback?.message}</p>
-    {mode==='login'&&<button type="button" disabled={busy} onClick={resetPassword}>Forgot password?</button>}
-    {(mode==='login'||feedback?.confirmationNeeded)&&<button type="button" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}
-    <button type="button" disabled={busy} onClick={switchMode}>{mode==='register'?'Already registered? Sign in':'Create an account'}</button>
+    <p className="auth-feedback" role="status" aria-live="polite">{feedback?.message}</p>
+    <div className="auth-actions">
+      {(mode==='login'||feedback?.confirmationNeeded)&&<button className="auth-link" type="button" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}
+      <button className="auth-switch" type="button" disabled={busy} onClick={switchMode}>{mode==='register'?'Already registered? Sign in':'Create an account'}</button>
+    </div>
   </section>;
 }
