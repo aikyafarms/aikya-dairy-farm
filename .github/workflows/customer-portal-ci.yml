@@ -1,9 +1,9 @@
 name: Customer portal checks
 on:
   push:
-    branches: [feature/customer-portal, feature/premium-ui-redesign]
+    branches: [feature/customer-portal, feature/premium-ui-redesign, feature/free-production-readiness, feature/supabase-integration, main]
   pull_request:
-    branches: [feature/supabase-integration, feature/customer-portal]
+    branches: [main, feature/supabase-integration, feature/customer-portal]
 permissions:
   contents: read
 jobs:
@@ -21,6 +21,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --test tests/*.test.js
+      - name: Test database transactions against disposable database
+        run: |
+          npm install --no-save --package-lock=false @electric-sql/pglite@0.6.4
+          node --test tests/sql.test.mjs tests/operations-sql.test.mjs
+      - name: Test encrypted backup and cron using synthetic fixtures
+        run: |
+          bash -n scripts/aikya-full-backup.sh
+          bash scripts/test-aikya-full-backup.sh
       - run: npm run build
       - run: test -f dist/index.html && test -f dist/customer.html
       - name: Install browser test tooling
