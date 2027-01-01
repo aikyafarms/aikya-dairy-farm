@@ -1,8 +1,13 @@
 import { useRef, useState } from 'react';
 import { customerSupabase as supabase } from './customerSupabase';
+import WhatsAppOtp from './WhatsAppOtp';
+const whatsappEnabled = import.meta.env.VITE_WHATSAPP_OTP_ENABLED === 'true';
+const whatsappRegistrationEnabled = import.meta.env.VITE_WHATSAPP_OTP_REGISTRATION_ENABLED === 'true';
 import { authErrorFeedback, customerAuthRedirect, confirmationLinkError } from './authFeedback';
 
 export default function CustomerAuth({ session, recovery }) {
+  const [useWhatsApp,setUseWhatsApp] = useState(whatsappEnabled);
+  const [linkMobile,setLinkMobile] = useState(false);
   const [mode,setMode] = useState('login');
   const [email,setEmail] = useState('');
   const [password,setPassword] = useState('');
@@ -86,7 +91,9 @@ export default function CustomerAuth({ session, recovery }) {
     <form onSubmit={updatePassword}><label>New password <input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>Update password</button></form>
     <button className="auth-link" disabled={busy} onClick={logout}>Cancel and sign out</button>
     <p className="auth-feedback" role="status">{feedback?.message}</p></section>;
-  if(session) return <section className="customer-card customer-session"><div><small>Signed in as</small><strong>{session.user.email}</strong></div><button className="auth-link" disabled={busy} onClick={logout}>Sign out</button><p className="auth-feedback" role="status">{feedback?.message}</p></section>;
+  if(session && whatsappEnabled && linkMobile && !session.user.phone_confirmed_at) return <section className="customer-card customer-auth"><WhatsAppOtp link onBack={()=>setLinkMobile(false)}/></section>;
+  if(session) return <section className="customer-card customer-session"><div><small>Signed in as</small><strong>{session.user.email || session.user.phone}</strong></div>{whatsappEnabled && !session.user.phone_confirmed_at && <button className="auth-link" type="button" onClick={()=>setLinkMobile(true)}>Link WhatsApp number</button>}<button className="auth-link" disabled={busy} onClick={logout}>Sign out</button><p className="auth-feedback" role="status">{feedback?.message}</p></section>;
+  if(whatsappEnabled && useWhatsApp) return <section className="customer-card customer-auth" id="customer-auth"><WhatsAppOtp registrationEnabled={whatsappRegistrationEnabled} onBack={()=>setUseWhatsApp(false)}/></section>;
   return <section className="customer-card customer-auth" id="customer-auth">
     <p className="auth-kicker">Your daily dairy</p>
     <h2>{mode==='register'?'Create customer account':'Customer sign in'}</h2>
@@ -105,6 +112,7 @@ export default function CustomerAuth({ session, recovery }) {
     </form>
     <p className="auth-feedback" role="status" aria-live="polite">{feedback?.message}</p>
     <div className="auth-actions">
+      {whatsappEnabled&&<button type="button" className="auth-switch" disabled={busy} onClick={()=>{setPassword('');setFeedback(null);setUseWhatsApp(true);}}>Sign in with WhatsApp</button>}
       {(mode==='login'||feedback?.confirmationNeeded)&&<button className="auth-link" type="button" disabled={busy} onClick={resendConfirmation}>Resend confirmation email</button>}
       <button className="auth-switch" type="button" disabled={busy} onClick={switchMode}>{mode==='register'?'Already registered? Sign in':'Create an account'}</button>
     </div>
