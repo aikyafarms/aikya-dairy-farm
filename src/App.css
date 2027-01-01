@@ -509,3 +509,77 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .local-module-notice button{margin:6px 0 0 8px}
 .operations-audit{border-top:1px solid #dce5dd;margin-top:24px;padding-top:20px}
 .operations-audit .table-wrap{margin-top:12px}
+
+/* Aikya Farms premium workspace — shared brand tokens are imported by Brand.jsx. */
+body {font-family:var(--aikya-sans);color:var(--aikya-ink);background:#f5f3ec}
+.app {background:#f5f3ec}
+.sidebar {background:var(--aikya-forest);width:256px;padding:28px 18px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar .brand {margin-bottom:32px}
+.sidebar .aikya-brand {gap:9px}
+.sidebar .aikya-wordmark strong {font-size:1.15rem}
+.sidebar .aikya-wordmark small {font-size:9px}
+.sidebar .aikya-mark {width:44px;height:44px;flex-basis:44px}
+.sidebar .aikya-mark::before{top:9px;left:13px}
+.sidebar .aikya-mark span{top:17px;left:21px}
+.menu-label {color:#b9b7a0;font-size:10px;font-weight:700;letter-spacing:.17em}
+.sidebar nav {gap:5px}
+.sidebar nav button {display:flex;align-items:center;gap:11px;border:1px solid transparent;border-radius:9px;padding:10px 12px;min-height:42px;font-size:13px;font-weight:550;line-height:1.35}
+.menu-icon {display:grid;place-items:center;width:24px;flex-shrink:0;height:24px;color:#c9d8ca;font-size:19px}
+.sidebar nav button:hover {background:#ffffff13}
+.sidebar nav button.active {background:#214b37;border-color:#345b43;color:#fff6db;box-shadow:inset 3px 0 var(--aikya-gold)}
+.sidebar nav button.active .menu-icon {color:var(--aikya-gold)}
+.sidebar-footer {padding-top:24px;margin-top:auto}
+.sidebar-footer a {color:#f1daaa;font-size:13px;text-decoration:none;padding:10px 0;display:inline-block}
+.sidebar-footer a:hover {text-decoration:underline}
+.main-content {padding:clamp(18px,3vw,40px);max-width:1600px;margin:0 auto}
+.topbar {margin-bottom:22px;align-items:center}
+.topbar h1 {font:400 clamp(1.9rem,3vw,2.8rem)/1.13 var(--aikya-serif);color:var(--aikya-forest);letter-spacing:-.035em}
+.topbar p {color:var(--aikya-muted);font-size:12px}
+.admin-profile {border:1px solid var(--aikya-line);border-radius:14px;padding:9px 12px;background:var(--aikya-paper);font-size:13px}
+.admin-profile .admin-avatar {display:grid;place-items:center;width:38px;height:38px;flex-shrink:0;border-radius:50%;background:#e3eadb;color:#15452f;font:600 1.2rem var(--aikya-serif)}
+.admin-profile small {color:var(--aikya-muted)}
+.logout-btn {background:transparent;border:1px solid #d6d5c9;border-radius:8px;color:var(--aikya-green);font-size:12px}
+.panel,.stat-card {background:var(--aikya-paper);border:1px solid var(--aikya-line);border-radius:16px;box-shadow:0 9px 24px -24px #25322b55}
+.sync-panel {padding:13px 16px}
+.sync-panel .customer-toolbar {margin:0}
+.sync-ready::before {content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#42835a;margin-right:9px}
+.welcome {min-height:190px;gap:22px;align-items:flex-end;border-radius:20px;background:linear-gradient(90deg,#09291e 0%,#09291ee8 42%,#09291e38 100%),url('/aikya-farm-story.webp') right 72%/cover no-repeat,var(--aikya-forest);padding:clamp(24px,3vw,40px);color:var(--aikya-ivory)}
+.welcome h2 {color:#fff8e9;font:400 clamp(1.9rem,3.6vw,3rem)/1.12 var(--aikya-serif);letter-spacing:-.025em;margin:9px 0 13px}
+.welcome .welcome-kicker {color:var(--aikya-gold);font-size:11px;font-weight:700;letter-spacing:.17em}
+.welcome p {color:#e6ecdf;line-height:1.5}
+.welcome-action {background:var(--aikya-gold);color:var(--aikya-forest);border:0;min-height:44px;border-radius:9px;padding:12px 16px;font-size:13px;font-weight:750;cursor:pointer;white-space:nowrap}
+.welcome-action:hover {background:#f0d69c}
+.stats-grid {gap:14px}
+.stat-card {padding:18px;min-height:145px}
+.stat-top {color:var(--aikya-muted);font-weight:650;font-size:12px;min-height:40px}
+.stat-icon {flex-shrink:0;display:grid;place-items:center;width:37px;height:37px;border-radius:12px;background:#e8ede1;color:#24553b;font-size:20px}
+.stat-card:nth-child(4) .stat-icon {background:#f6ead1;color:#805e25}
+.stat-card h2 {font:400 clamp(1.7rem,2.6vw,2.5rem)/1.15 var(--aikya-serif);font-variant-numeric:tabular-nums;color:var(--aikya-forest);overflow-wrap:anywhere;margin:16px 0 4px}
+.panel h3 {font-weight:650;letter-spacing:-.02em;color:var(--aikya-forest)}
+.overview-row {border-color:var(--aikya-line);color:var(--aikya-muted)}
+.primary-btn {background:var(--aikya-forest);border-radius:9px}
+.cancel-btn {background:#edece3;color:#28503c;border-radius:9px}
+.form-grid :is(input,textarea,select),.search-input {border-color:#d7d7c9;border-radius:9px;min-height:43px}
+th {background:#efeee5;color:#4b6455;font-weight:650}
+td {border-color:#eeeae0}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {outline:2px solid #967334;outline-offset:2px}
+@media(max-width:1100px) and (min-width:701px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .sidebar {position:relative;width:100%;height:auto;padding:12px 14px;overflow:visible}
+  .sidebar .brand {margin:0;padding-right:99px;min-height:44px}
+  .sidebar .aikya-wordmark strong {font-size:1.04rem}
+  .sidebar .aikya-wordmark small {font-size:8px;letter-spacing:.13em}
+  .mobile-menu-toggle {right:14px;top:13px;background:#214b37;border:1px solid #456c51;padding:9px 11px}
+  .sidebar nav button {padding:8px}
+  .main-content {padding:14px}
+  .topbar {align-items:flex-start}
+  .welcome {flex-wrap:wrap;min-height:170px;align-items:start;padding:20px}
+  .welcome h2 {font-size:1.95rem}
+  .stats-grid {gap:10px}
+  .stat-card {min-height:128px;padding:13px}
+  .stat-icon {width:30px;height:30px;font-size:17px}
+  .stat-top {font-size:11px}
+  .stat-card h2 {font-size:1.75rem}
+  .sync-panel .customer-toolbar {flex-direction:row;flex-wrap:wrap;align-items:center}
+}
+@media(max-width:420px) {.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-top{align-items:flex-start}.stat-top span:first-child{overflow-wrap:normal}.stat-icon{width:25px;height:25px}.stat-card h2{font-size:1.5rem}}

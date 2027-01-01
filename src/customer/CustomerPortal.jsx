@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import './customer.css';
+import Brand from '../brand/Brand';
 import CustomerAuth from './CustomerAuth';
 import CustomerDetails from './CustomerDetails';
 import { customerSupabase as supabase } from './customerSupabase';
@@ -27,7 +28,7 @@ function Billing({account}) {
   },[account.id,month]);
   const current=result?.month===month?result.data:null;
   const bill=current?monthBill(current.deliveries,current.payments):null;
-  return <section className="customer-card"><h2>Monthly milk bill</h2>
+  return <section className="customer-card" id="milk-bill"><h2>Monthly milk bill</h2>
     <label>Billing month <input type="month" value={month} min="2020-01" max={localDay().slice(0,7)} onChange={e=>{setMonth(e.target.value);setError('');}}/></label>
     {error?<p role="alert">{error}</p>:bill?<><div className="customer-products"><article>Delivered milk <strong>{bill.litres} L</strong></article><article>Billed <strong>{money(bill.billed)}</strong></article><article>Paid <strong>{money(bill.paid)}</strong></article><article>Balance <strong>{money(bill.balance)}</strong></article></div>
     <p>Only delivered milk is billed, at its recorded rate. One-time orders are tracked separately.</p>
@@ -69,21 +70,27 @@ function Workspace({session,initialCity}) {
   const available=pack=>Number(data?.catalogue.find(p=>p.pack===pack)?.stock||0);
   const rate=city?cityRate(city):null;
   return <>
-    <div className="portal-toolbar"><h2>My account</h2><button disabled={busy} onClick={refresh}>Refresh</button></div>
+    <div className="portal-toolbar"><h2>My account</h2><button className="secondary-action" disabled={busy} onClick={refresh}>Refresh</button></div>
+    {data&&<nav className="customer-nav" aria-label="Customer account sections">
+      <a href="#milk-plan">My milk</a>
+      {city&&account.status==='Active'&&<a href="#milk-order">Order</a>}
+      {city&&<a href="#milk-bill">Bills</a>}
+      <a href="#request-history">History</a>
+    </nav>}
     {error&&<p role="alert" className="customer-notice">{error}</p>}{message&&<p role="status" className="customer-notice">{message}</p>}
     {!data?<p>Loading your account…</p>:<>
-      {!city?(pending('registration')?<section className="customer-card"><h2>Registration pending</h2><p>Our team will verify your delivery details. We have not started billing or delivery.</p></section>:<CustomerDetails initialCity={initialCity} account={account} busy={busy} onSubmit={send}/>):
+      {!city?<div id="milk-plan">{pending('registration')?<section className="customer-card"><h2>Registration pending</h2><p>Our team will verify your delivery details. We have not started billing or delivery.</p></section>:<CustomerDetails initialCity={initialCity} account={account} busy={busy} onSubmit={send}/>}</div>:
         <>
-          <section className="customer-card"><h2>Welcome, {account.name}</h2><p>{city} · {account.status}</p><p>{account.address}</p><MilkPrices city={city}/>
+          <section className="customer-card" id="milk-plan"><h2>Welcome, {account.name}</h2><p>{city} · {account.status}</p><p>{account.address}</p><MilkPrices city={city}/>
           <h3>Subscription schedule</h3>{data.plans.length?data.plans.map(p=><p key={p.id}>{p.effective_date}{p.end_date?' – '+p.end_date:''} · {p.quantity} L · {money(Number(p.rate_paise))}/L · {p.frequency}, {p.slot} · {p.status}</p>):<p>{account.quantity} L/day · {money(Number(account.rate_paise))}/L · From {account.start_date}</p>}
           {account.status==='Active'&&<form onSubmit={e=>{e.preventDefault();send({kind:'subscription',daily_quantity:Number(quantity)});}}>
           <label>Change daily quantity (litres) <input required type="number" min="0.5" max="5" step="0.5" value={quantity} onChange={e=>setQuantity(e.target.value)}/></label>
           <p>New plan: {money(rate)}/L · {money(rate*Number(quantity))}/day. Starts after approval; existing delivery charges are unchanged.</p>
           <button disabled={busy||pending('subscription')}>{pending('subscription')?'Plan request pending':'Request plan change'}</button></form>}
           </section>
-          {account.status==='Active'&&<section className="customer-card"><h2>One-time milk order</h2><p>Stock is reserved only when the farm approves your request.</p>
+          {account.status==='Active'&&<section className="customer-card" id="milk-order"><h2>One-time milk order</h2><p>Stock is reserved only when the farm approves your request.</p>
           <form onSubmit={e=>{e.preventDefault();send({kind:'order',one_litre:one,half_litre:half,delivery_date:date});}}>
-          <div className="customer-products">{[['1 litre',one,setOne],['500 ml',half,setHalf]].map(([pack,n,set])=><article key={pack}><h3>{pack}</h3><p className="price">{money(packPrice(city,pack))}</p><p>{available(pack)>0?'Available':'Out of stock'}</p><div className="customer-quantity"><button type="button" aria-label={'Remove '+pack} disabled={busy||n===0} onClick={()=>set(n-1)}>−</button><strong>{n}</strong><button type="button" aria-label={'Add '+pack} disabled={busy||one+half>=20||n>=available(pack)} onClick={()=>set(n+1)}>+</button></div></article>)}</div>
+          <div className="customer-products">{[['1 litre',one,setOne],['500 ml',half,setHalf]].map(([pack,n,set])=><article className="milk-pack" key={pack}><div className="milk-pack-image" aria-hidden="true" /><h3>{pack}</h3><p className="price">{money(packPrice(city,pack))}</p><p>{available(pack)>0?'Available':'Out of stock'}</p><div className="customer-quantity"><button type="button" aria-label={'Remove '+pack} disabled={busy||n===0} onClick={()=>set(n-1)}>−</button><strong>{n}</strong><button type="button" aria-label={'Add '+pack} disabled={busy||one+half>=20||n>=available(pack)} onClick={()=>set(n+1)}>+</button></div></article>)}</div>
           <label>Delivery date <input type="date" required min={localDay()} max={addDays(localDay(),7)} value={date} onChange={e=>setDate(e.target.value)}/></label>
           <p className="price">Order estimate: {money(basketTotal(city,one,half))}</p><p>Pay manually; no online payment required.</p>
           <button disabled={busy||one+half===0||one>available('1 litre')||half>available('500 ml')}>Request order</button>
@@ -92,7 +99,7 @@ function Workspace({session,initialCity}) {
           <section className="customer-card"><h2>Recent orders</h2>{!data.orders.length?<p>No confirmed orders.</p>:data.orders.map(o=><article className="order-row" key={o.id}><strong>{o.order_date} — {o.status}</strong><p>{(o.order_items||[]).map(i=>i.quantity+' × '+i.pack).join(', ')}</p><p>{money(Number(o.total_paise))} · Paid {money(Number(o.paid_paise||0))}</p></article>)}</section>
         </>
       }
-      <section className="customer-card"><h2>Request history</h2>{!data.requests.length?<p>No requests yet.</p>:data.requests.map(r=><div className="order-row" key={r.id}><strong>{r.kind==='order'?'One-time order':r.kind==='registration'?'Registration':'Subscription change'}</strong> · {r.status}<p>{r.delivery_date||new Date(r.created_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})}{r.daily_quantity?' · '+r.daily_quantity+' L/day':''}{r.kind==='order'?' · '+r.one_litre+' × 1 L, '+r.half_litre+' × 500 ml':''}</p></div>)}</section>
+      <section className="customer-card" id="request-history"><h2>Request history</h2>{!data.requests.length?<p>No requests yet.</p>:data.requests.map(r=><div className="order-row" key={r.id}><strong>{r.kind==='order'?'One-time order':r.kind==='registration'?'Registration':'Subscription change'}</strong> · {r.status}<p>{r.delivery_date||new Date(r.created_at).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})}{r.daily_quantity?' · '+r.daily_quantity+' L/day':''}{r.kind==='order'?' · '+r.one_litre+' × 1 L, '+r.half_litre+' × 500 ml':''}</p></div>)}</section>
     </>}
   </>;
 }
@@ -103,12 +110,19 @@ export default function CustomerPortal() {
     const {data:{subscription}}=supabase.auth.onAuthStateChange((event,current)=>{if(event==='PASSWORD_RECOVERY')setRecovery(true);if(event==='SIGNED_OUT')setRecovery(false);setSession(current);setReady(true);});
     return ()=>subscription.unsubscribe();
   },[]);
-  return <main className="customer-portal">
-    <header><strong>AIKYA <span>FARMS</span></strong><small>Avanigadda · Vijayawada</small></header>
-    <section className="customer-hero"><p>AIKYA FARMS · BUFFALO MILK</p><h1>Fresh milk.<br/>Every day.</h1><p>Daily delivery, flexible quantities and simple monthly billing.</p></section>
-    {!ready?<p role="status">Loading secure session…</p>:<>
-      {!session&&<section className="customer-card"><h2>Milk prices</h2><label>Delivery city <select value={city} onChange={e=>setCity(e.target.value)}><option value="">Compare cities</option>{CITIES.map(c=><option key={c}>{c}</option>)}</select></label><MilkPrices city={city}/></section>}
-      <CustomerAuth session={session} recovery={recovery}/>{session&&!recovery&&<Workspace key={session.user.id} session={session} initialCity={city}/>}
+  return <main className={'customer-portal'+(session&&!recovery?' customer-portal--signed-in':'')}>
+    <header className="customer-header"><Brand subtitle="Farm fresh dairy"/><small>Avanigadda · Vijayawada</small></header>
+    {!ready?<p className="customer-card" role="status">Loading secure session…</p>:<>
+      {!session&&!recovery?<div className="customer-landing">
+        <section className="customer-hero">
+          <div className="customer-hero-copy"><p>Premium farm-fresh buffalo milk</p><h1>Rooted in nature.<br/><em>Delivered with love.</em></h1><p>Daily delivery, flexible quantities and simple monthly billing.</p><a href="#milk-prices">See milk prices</a></div>
+        </section>
+        <CustomerAuth session={session} recovery={recovery}/>
+        <section className="customer-card customer-price-card" id="milk-prices"><div><h2>Milk prices</h2><p>Choose your delivery location to see the correct price.</p></div><label>Delivery city <select value={city} onChange={e=>setCity(e.target.value)}><option value="">Compare cities</option>{CITIES.map(c=><option key={c}>{c}</option>)}</select></label><MilkPrices city={city}/></section>
+      </div>:<>
+        <CustomerAuth session={session} recovery={recovery}/>
+        {session&&!recovery&&<Workspace key={session.user.id} session={session} initialCity={city}/>}
+      </>}
     </>}
     <footer>AIKYA FARMS · Monthly billing · Delivery subject to availability</footer>
   </main>;

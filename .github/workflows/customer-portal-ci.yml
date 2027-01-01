@@ -1,9 +1,9 @@
 name: Customer portal checks
 on:
   push:
-    branches: [feature/customer-portal]
+    branches: [feature/customer-portal, feature/premium-ui-redesign]
   pull_request:
-    branches: [feature/supabase-integration]
+    branches: [feature/supabase-integration, feature/customer-portal]
 permissions:
   contents: read
 jobs:
