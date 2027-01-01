@@ -101,7 +101,7 @@ fi
 mv -- "$OUT" "$FINAL"
 OUT=""
 chmod 600 "$FINAL"
-sha256sum "$FINAL" > "$FINAL.sha256"
+(cd "$ROOT"; sha256sum "$(basename "$FINAL")" > "$(basename "$FINAL").sha256")
 chmod 600 "$FINAL.sha256"
 printf 'Encrypted backup created: %s\n' "$FINAL"
 if [[ "$MODE" == --install ]]; then
@@ -113,6 +113,8 @@ if [[ "$MODE" == --install ]]; then
   if [[ "$SELF" != "$BIN" ]]; then
     install -m 700 "$SELF" "$BIN"
   fi
+  touch "$ROOT/backup.log"
+  chmod 600 "$ROOT/backup.log"
   JOB="0 2 * * * $BIN --run >> $ROOT/backup.log 2>&1 # AIKYA_FULL_BACKUP"
   # Preserve all unrelated cron entries, and replace only our tagged entry.
   crontab -l > "$WORK/cron.old" 2>"$WORK/cron.err" || {
